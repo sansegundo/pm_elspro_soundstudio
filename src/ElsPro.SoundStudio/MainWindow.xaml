@@ -121,6 +121,8 @@
                             <Button Content="▶ Vorschau" Click="Play_Click" ToolTip="Spielt den Ton so, wie er gebaut wird (Mono, Samplerate, Lautstärke, ggf. als Schleife)" />
                             <Button Content="■ Stopp" Click="Stop_Click" />
                             <Button Content="Loops prüfen" Click="CheckLoops_Click" />
+                            <Button Content="Alle Loops beheben" Click="FixAllLoops_Click"
+                                    ToolTip="Setzt bei jeder klickenden Schleife eine Loop-Überblendung (WAV-Dateien bleiben unverändert)" />
                             <Button Content="Build" Click="Build_Click" FontWeight="Bold" Margin="20,0,0,0" />
                         </StackPanel>
                         <DataGrid x:Name="SoundGrid" AutoGenerateColumns="False" CanUserAddRows="False" AllowDrop="True"
@@ -133,10 +135,31 @@
                                 <DataGridCheckBoxColumn Header="Schleife" Binding="{Binding Loop, UpdateSourceTrigger=PropertyChanged}" Width="60" />
                                 <DataGridTextColumn Header="Lautst. (dB)" Binding="{Binding VolumeDb}" Width="80" />
                                 <DataGridTextColumn Header="Reichweite" Binding="{Binding Range}" Width="75" />
-                                <DataGridTemplateColumn Header="Loop-Prüfung" Width="200">
+                                <DataGridTextColumn Header="Überblend. (ms)" Binding="{Binding LoopCrossfadeMs}" Width="95">
+                                    <DataGridTextColumn.HeaderStyle>
+                                        <Style TargetType="DataGridColumnHeader">
+                                            <Setter Property="ToolTip" Value="Loop-Überblendung: Ende wird phasenrichtig in den Anfang überblendet (0 = aus). Wird beim Build angewendet, die WAV bleibt unverändert." />
+                                        </Style>
+                                    </DataGridTextColumn.HeaderStyle>
+                                </DataGridTextColumn>
+                                <DataGridTemplateColumn Header="Loop-Prüfung" Width="260">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <TextBlock Text="{Binding LoopStatus}" ToolTip="{Binding LoopStatus}" TextTrimming="CharacterEllipsis">
+                                            <DockPanel LastChildFill="True">
+                                            <Button DockPanel.Dock="Right" Content="Beheben" Click="FixLoop_Click" Padding="6,0" Margin="4,0,0,0"
+                                                    ToolTip="Loop-Überblendung setzen (30 ms, bei erneutem Klick verdoppelt); WAV bleibt unverändert">
+                                                <Button.Style>
+                                                    <Style TargetType="Button">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding LoopFixable}" Value="True">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                            </Button>
+                                            <TextBlock Text="{Binding LoopStatus}" ToolTip="{Binding LoopStatus}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
                                                         <Style.Triggers>
@@ -148,6 +171,7 @@
                                                     </Style>
                                                 </TextBlock.Style>
                                             </TextBlock>
+                                            </DockPanel>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>

@@ -92,13 +92,19 @@ public sealed class PackBuilder
                 _log($"  {group.Id}/{s.Id}: {Path.GetFileName(path)} {conv.SourceRate} Hz/{conv.SourceChannels} Kanal/{conv.SourceBits} Bit → {conv.Samples.Length} Samples mono");
                 if (conv.Samples.Length == 0) throw new BuildException(new[] { $"Ton '{s.Id}': WAV enthält keine Samples." });
                 if (conv.Clipped) Warn($"Ton '{s.Id}': Übersteuerung nach Lautstärke {s.VolumeDb:+0.0;-0.0} dB, Werte wurden begrenzt.");
+                var samples = conv.Samples;
                 LoopAnalyzer.LoopCheck? lc = null;
                 if (s.Loop)
                 {
-                    lc = LoopAnalyzer.Analyze(conv.Samples);
+                    if (s.LoopCrossfadeMs > 0)
+                    {
+                        samples = LoopFixer.Apply(samples, project.SampleRate, s.LoopCrossfadeMs);
+                        _log($"    Loop-Überblendung {s.LoopCrossfadeMs} ms: {conv.Samples.Length} → {samples.Length} Samples");
+                    }
+                    lc = LoopAnalyzer.Analyze(samples);
                     if (lc.Clicks) Warn($"Ton '{s.Id}': {lc.Message}");
                 }
-                waves.Add((s, conv.Samples, lc));
+                waves.Add((s, samples, lc));
             }
 
             // split into containers

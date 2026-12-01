@@ -99,6 +99,7 @@ public sealed class PackProject
                 else if (!File.Exists(ResolvePath(s.File))) errors.Add($"Ton '{s.Id}': Datei nicht gefunden: {ResolvePath(s.File)}");
                 if (s.VolumeDb is < -60 or > 12) errors.Add($"Ton '{s.Id}': Lautstärke {s.VolumeDb} dB außerhalb -60..+12.");
                 if (s.Range is < 1 or > 65535) errors.Add($"Ton '{s.Id}': Reichweite {s.Range} außerhalb 1..65535.");
+                if (s.LoopCrossfadeMs is < 0 or > LoopFixer.MaxFadeMs) errors.Add($"Ton '{s.Id}': Loop-Überblendung {s.LoopCrossfadeMs} ms außerhalb 0..{LoopFixer.MaxFadeMs}.");
             }
         }
         return errors;
@@ -126,6 +127,12 @@ public sealed class SoundEntry
 
     public SoundKind Kind { get; set; } = SoundKind.Siren;
     public bool Loop { get; set; } = true;
+
+    /// <summary>
+    /// Loop cross-fade in ms applied at build time (0 = off, only used when <see cref="Loop"/> is set);
+    /// see <see cref="LoopFixer"/>. The source WAV stays unchanged.
+    /// </summary>
+    public int LoopCrossfadeMs { get; set; }
 
     /// <summary>Gain in dB applied to the samples at build time (negative = more headroom).</summary>
     public double VolumeDb { get; set; }

@@ -16,6 +16,7 @@ geschnittene Schleife, eine Datei mit „horn“ im Namen).
 | 1.3 | Gruppe + → ID `feuerwehr`, Name „Feuerwehr“ | Liste zeigt „Feuerwehr (feuerwehr, 0 Töne)“ |
 | 1.4 | WAVs aus dem Explorer auf die Tabelle ziehen (auch einen Ordner) | Je WAV eine Zeile, ID aus Dateiname (klein, `_`), doppelte IDs bekommen `_2`; Nicht-WAVs werden im Log übersprungen |
 | 1.5 | Spalte „Loop-Prüfung“ beobachten | Nach kurzer Zeit ✓ bzw. orange ⚠ bei der schlecht geschnittenen Schleife |
+| 1.5a | Bei der ⚠-Zeile „Beheben“ klicken (bzw. „Alle Loops beheben“) | Spalte „Überblend. (ms)“ zeigt 30, Prüfung läuft neu und zeigt ✓ … · überblendet 30 ms; Vorschau ohne Klick am Übergang; Titel zeigt `*` |
 | 1.6 | Schleife bei einem Ton abwählen | Status „keine Schleife“ |
 | 1.7 | Ton auswählen, ▶ Vorschau (oder Doppelklick) | Ton spielt mono in Ziel-Samplerate; bei Schleife endlos, Übergang hörbar; ■ Stopp beendet |
 | 1.8 | Lautstärke −12 eintragen, Vorschau | Deutlich leiser; Loop-Prüfung läuft neu |

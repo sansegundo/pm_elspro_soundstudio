@@ -45,7 +45,7 @@ public static class LoopAnalyzer
         bool clicks = jump > Math.Max(MinClickJump, 1.5 * maxStep)
                       || kink > Math.Max(MinClickJump, 2.0 * maxCurve);
         string msg = clicks
-            ? $"Schleife klickt vermutlich: Sprung am Übergang {jump:P1}, sonst höchstens {maxStep:P1}. Schnitt auf Nulldurchgang/gleiche Phase legen."
+            ? $"Schleife klickt vermutlich: Sprung am Übergang {jump:P1}, sonst höchstens {maxStep:P1}. Loop-Überblendung setzen (\"Beheben\") oder Schnitt auf Nulldurchgang/gleiche Phase legen."
             : $"Übergang sauber (Sprung {jump:P1}, sonst bis {maxStep:P1}).";
         return new LoopCheck(clicks, jump, maxStep, msg);
     }
