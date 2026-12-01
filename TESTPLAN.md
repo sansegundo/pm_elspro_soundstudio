@@ -11,9 +11,12 @@ geschnittene Schleife, eine Datei mit „horn“ im Namen).
 
 | # | Schritt | Erwartung |
 | --- | --- | --- |
-| 1.1 | App starten | Fenster „ELSPro Sound Studio – Unbenannt“, Gruppe „Polizei“ vorhanden |
+| 1.1 | App zum ersten Mal starten (ohne `%APPDATA%\ElsPro.SoundStudio\settings.json`) | Einführung wird angeboten; „Einführung starten“ führt durch 8 Schritte mit hervorgehobenem Bereich, Esc/„Beenden“ bricht ab; beim nächsten Start erscheint sie nicht mehr |
+| 1.1a | ? oben rechts | Einführung startet bei Schritt 1 |
+| 1.1b | Fenster „ELSPro Sound Studio – Unbenannt“ | Gruppe „Polizei“ vorhanden |
 | 1.2 | „Neu“ (Strg+N), Resource-Name `pm_elspro_sounds_test` eintragen | Titel zeigt `*`, Kopfzeile „● Ungespeichert“ |
-| 1.3 | Gruppe + → ID `feuerwehr`, Name „Feuerwehr“ | Liste zeigt „Feuerwehr (feuerwehr, 0 Töne)“ |
+| 1.3 | Gruppe + → ID `feuerwehr`, Name „Feuerwehr“ | Liste zeigt „Feuerwehr“ mit „feuerwehr · 0 Töne“ |
+| 1.3a | Gruppe ohne Töne entfernen (keine Gruppe mehr ausgewählt), ID `Feuer Wehr!` und Name „Feuerwehr Nord“ eintippen, + oder Enter | Neue Gruppe „Feuerwehr Nord“ mit ID `feuer_wehr`, Hinweis zur angepassten ID im Protokoll |
 | 1.4 | WAVs aus dem Explorer auf die Tabelle ziehen (auch einen Ordner) | Je WAV eine Zeile, ID aus Dateiname (klein, `_`), doppelte IDs bekommen `_2`; Nicht-WAVs werden im Log übersprungen |
 | 1.5 | Spalte „Loop-Prüfung“ beobachten | Nach kurzer Zeit grüne Pill „Sauber“ bzw. orange „Klickt“ bei der schlecht geschnittenen Schleife; ausführlicher Text im Tooltip |
 | 1.5a | Bei der Zeile mit oranger Pill „Klickt“ auf „Beheben“ klicken (bzw. „Alle beheben“) | Spalte „Überbl. (ms)“ zeigt 30, Prüfung läuft neu, Pill wird grün „Sauber · 30 ms“; Vorschau ohne Klick am Übergang; Kopfzeile zeigt „● Ungespeichert“ |
