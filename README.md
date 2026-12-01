@@ -48,6 +48,13 @@ einem Hinweis übersprungen.
 
 WPF-App starten: `dotnet run --project src/ElsPro.SoundStudio` (optional mit Pfad zu einer `.elsproj`).
 
+Darstellung: Oben rechts zwischen **System** (folgt der Windows-Einstellung „App-Modus“, auch bei Änderungen
+während die App läuft), **Hell** und **Dunkel** wählen. Die Wahl wird in
+`%APPDATA%\ElsPro.SoundStudio\settings.json` gespeichert.
+
+Fertige Builds (eigenständige `.exe`, kein .NET nötig) gibt es unter
+[Releases](https://github.com/sansegundo/pm_elspro_soundstudio/releases).
+
 ## CLI
 
 ```text
