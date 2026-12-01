@@ -58,6 +58,7 @@ public sealed class SoundRow : Observable
 {
     private string _loopStatus = "";
     private bool _loopWarning;
+    private bool _loopFixable;
 
     public SoundRow(SoundEntry model) => Model = model;
 
@@ -71,8 +72,24 @@ public sealed class SoundRow : Observable
     public double VolumeDb { get => Model.VolumeDb; set { Model.VolumeDb = value; Raise(); LoopChanged?.Invoke(this); } }
     public int Range { get => Model.Range; set { Model.Range = value; Raise(); } }
 
+    public int LoopCrossfadeMs
+    {
+        get => Model.LoopCrossfadeMs;
+        set
+        {
+            value = Math.Clamp(value, 0, LoopFixer.MaxFadeMs);
+            if (value == Model.LoopCrossfadeMs) return;
+            Model.LoopCrossfadeMs = value;
+            Raise();
+            LoopChanged?.Invoke(this);
+        }
+    }
+
     public string LoopStatus { get => _loopStatus; set => SetField(ref _loopStatus, value); }
     public bool LoopWarning { get => _loopWarning; set => SetField(ref _loopWarning, value); }
+
+    /// <summary>The loop check found a click that a (longer) cross-fade can remove.</summary>
+    public bool LoopFixable { get => _loopFixable; set => SetField(ref _loopFixable, value); }
 
     /// <summary>Raised when settings change that influence the loop check.</summary>
     public event Action<SoundRow>? LoopChanged;

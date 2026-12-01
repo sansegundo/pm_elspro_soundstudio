@@ -259,6 +259,45 @@ public sealed class PackBuildTests : IDisposable
     }
 
     [Fact]
+    public void LoopFixer_RemovesClicks()
+    {
+        // DC ramp + sine: clicks without fix, clean after the cross-fade
+        var click = TestWaves.ClickingLoop(Rate, 1.0);
+        var fixedClick = LoopFixer.Apply(click, Rate, LoopFixer.DefaultFadeMs);
+        Assert.False(LoopAnalyzer.Analyze(fixedClick).Clicks);
+        Assert.True(fixedClick.Length < click.Length);
+
+        // sine cut mid-period: phase search keeps the level (no cancellation dip in the fade)
+        var sine = Enumerable.Range(0, 32000 - 16).Select(i => (short)(Math.Sin(2 * Math.PI * 500 * i / 32000.0) * 20000)).ToArray();
+        var fixedSine = LoopFixer.Apply(sine, 32000, LoopFixer.DefaultFadeMs);
+        Assert.False(LoopAnalyzer.Analyze(fixedSine).Clicks);
+        Assert.True(fixedSine.Max(v => (int)v) > 19000);
+        int fadeStart = fixedSine.Length - LoopFixer.DefaultFadeMs * 32 - 64;
+        Assert.True(fixedSine[fadeStart..].Max(v => (int)v) > 19000);
+
+        // off or too short: unchanged
+        Assert.Same(click, LoopFixer.Apply(click, Rate, 0));
+        var tiny = new short[10];
+        Assert.Same(tiny, LoopFixer.Apply(tiny, Rate, 30));
+    }
+
+    [Fact]
+    public void Build_AppliesLoopCrossfade()
+    {
+        var p = CreateProject();
+        var click =p.Groups.SelectMany(g => g.Sounds).Single(s => s.Id == "test_click");
+        click.LoopCrossfadeMs = LoopFixer.DefaultFadeMs;
+        var result = new PackBuilder().Build(p, Path.Combine(_dir, "out_fade"));
+        var built = result.Sounds.Single(s => s.Id == "test_click");
+        Assert.False(built.LoopCheck!.Clicks);
+        Assert.True(built.Samples < (int)(Rate * 0.7));
+        Assert.DoesNotContain(result.Warnings, w => w.Contains("test_click"));
+
+        click.LoopCrossfadeMs = LoopFixer.MaxFadeMs + 1;
+        Assert.Contains(p.Validate(), e => e.Contains("Loop-Überblendung"));
+    }
+
+    [Fact]
     public void Naming_SanitizeAndUnique()
     {
         Assert.Equal("martinshorn_stadt_2", Naming.Sanitize("Martinshorn Stadt (2)"));

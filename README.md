@@ -138,6 +138,7 @@ JSON, Pfade relativ zur Projektdatei (mit `/`):
 | `sounds[].file` | WAV-Datei (PCM 8/16/24/32 Bit oder Float, beliebige Kanäle/Samplerate) |
 | `sounds[].kind` | `siren`, `horn`, `rumbler`, `other` |
 | `sounds[].loop` | Schleife (`true`) oder einmalig |
+| `sounds[].loopCrossfadeMs` | Optional, Standard `0`. Loop-Überblendung in ms (0–2000), nur bei Schleifen: Das Ende wird beim Build phasenrichtig (Schnitt bis 25 ms verschoben) in den Anfang überblendet, damit der Übergang nicht klickt. Die WAV bleibt unverändert, der Ton wird um etwa diese Länge kürzer. In der App setzt „Beheben“ in der Spalte „Loop-Prüfung“ 30 ms (erneuter Klick verdoppelt) |
 | `sounds[].volumeDb` | Lautstärke in dB (−60…+12); wird beim Build auf die Samples angewendet. Negative Werte = mehr Headroom |
 | `sounds[].range` | Reichweite: Wert des Distanz-Skalierungsfelds im SimpleSound in 1/100 (Referenz: 300). Bedeutung im Spiel noch zu bestätigen |
 

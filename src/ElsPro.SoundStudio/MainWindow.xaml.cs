@@ -71,7 +71,7 @@ public partial class MainWindow : Window
         row.LoopChanged += CheckLoop;
         row.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is not (nameof(SoundRow.LoopStatus) or nameof(SoundRow.LoopWarning))) MarkDirty();
+            if (e.PropertyName is not (nameof(SoundRow.LoopStatus) or nameof(SoundRow.LoopWarning) or nameof(SoundRow.LoopFixable))) MarkDirty();
         };
     }
 
@@ -293,6 +293,35 @@ public partial class MainWindow : Window
         foreach (var r in _groups.SelectMany(g => g.Sounds)) CheckLoop(r);
     }
 
+    private void FixLoop_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is SoundRow row) FixLoop(row);
+    }
+
+    private void FixAllLoops_Click(object sender, RoutedEventArgs e)
+    {
+        CommitGridEdits();
+        var rows = _groups.SelectMany(g => g.Sounds).Where(r => r.LoopFixable).ToList();
+        if (rows.Count == 0) { Log("Keine klickende Schleife zu beheben (ggf. zuerst „Loops prüfen“)."); return; }
+        foreach (var r in rows) FixLoop(r);
+    }
+
+    /// <summary>Sets a loop cross-fade (or doubles an existing one); the change re-runs the check.</summary>
+    private void FixLoop(SoundRow row)
+    {
+        int ms = row.LoopCrossfadeMs <= 0 ? LoopFixer.DefaultFadeMs : Math.Min(row.LoopCrossfadeMs * 2, LoopFixer.MaxFadeMs);
+        if (ms == row.LoopCrossfadeMs) { Log($"{row.Id}: Überblendung ist bereits maximal ({ms} ms)."); return; }
+        row.LoopCrossfadeMs = ms;
+        Log($"{row.Id}: Loop-Überblendung {ms} ms gesetzt (WAV bleibt unverändert, wird beim Build angewendet).");
+    }
+
+    /// <summary>Converts a sound as the build does, including the loop cross-fade.</summary>
+    private static short[] PrepareSamples(string path, int rate, double gainDb, bool loop, int fadeMs)
+    {
+        var samples = AudioConverter.Convert(path, rate, gainDb).Samples;
+        return loop ? LoopFixer.Apply(samples, rate, fadeMs) : samples;
+    }
+
     /// <summary>Runs the loop check in the background on the converted samples.</summary>
     private void CheckLoop(SoundRow row)
     {
@@ -300,28 +329,34 @@ public partial class MainWindow : Window
         {
             row.LoopStatus = "keine Schleife";
             row.LoopWarning = false;
+            row.LoopFixable = false;
             return;
         }
         string path = _project.ResolvePath(row.File);
         int rate = _project.SampleRate;
         double gain = row.VolumeDb;
+        int fade = row.LoopCrossfadeMs;
         row.LoopStatus = "prüfe …";
+        row.LoopFixable = false;
         Task.Run(() =>
         {
             try
             {
-                var conv = AudioConverter.Convert(path, rate, gain);
-                var lc = LoopAnalyzer.Analyze(conv.Samples);
-                return (lc.Clicks, lc.Clicks ? "⚠ " + lc.Message : "✓ " + lc.Message);
+                var lc = LoopAnalyzer.Analyze(PrepareSamples(path, rate, gain, true, fade));
+                string suffix = fade > 0 ? $" · überblendet {fade} ms" : "";
+                return (Warn: lc.Clicks, Fixable: lc.Clicks && fade < LoopFixer.MaxFadeMs, Text: (lc.Clicks ? "⚠ " : "✓ ") + lc.Message + suffix);
             }
             catch (Exception ex)
             {
-                return (true, "Fehler: " + ex.Message);
+                return (Warn: true, Fixable: false, Text: "Fehler: " + ex.Message);
             }
         }).ContinueWith(t =>
         {
-            row.LoopWarning = t.Result.Item1;
-            row.LoopStatus = t.Result.Item2;
+            // a newer check may have started meanwhile (settings changed); only the latest result counts
+            if (row.LoopCrossfadeMs != fade || row.VolumeDb != gain || !row.Loop) return;
+            row.LoopWarning = t.Result.Warn;
+            row.LoopFixable = t.Result.Fixable;
+            row.LoopStatus = t.Result.Text;
         }, TaskScheduler.FromCurrentSynchronizationContext());
     }
 
@@ -339,9 +374,13 @@ public partial class MainWindow : Window
         int rate = _project.SampleRate;
         try
         {
-            var conv = await Task.Run(() => AudioConverter.Convert(path, rate, row.VolumeDb));
-            _player.Play(conv.Samples, rate, row.Loop);
-            StatusText.Text = $"Vorschau: {row.Id} ({conv.Samples.Length / (double)rate:0.00} s{(row.Loop ? ", Schleife" : "")})";
+            double gain = row.VolumeDb;
+            bool loop = row.Loop;
+            int fade = row.LoopCrossfadeMs;
+            var samples = await Task.Run(() => PrepareSamples(path, rate, gain, loop, fade));
+            _player.Play(samples, rate, loop);
+            string fadeInfo = loop && fade > 0 ? $", überblendet {fade} ms" : "";
+            StatusText.Text = $"Vorschau: {row.Id} ({samples.Length / (double)rate:0.00} s{(loop ? ", Schleife" : "")}{fadeInfo})";
         }
         catch (Exception ex)
         {
