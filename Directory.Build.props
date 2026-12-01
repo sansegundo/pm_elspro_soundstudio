@@ -1,0 +1,7 @@
+<Project>
+  <PropertyGroup>
+    <Version>1.0.0-beta</Version>
+    <Product>ELSPro Sound Studio</Product>
+    <Copyright>Copyright (c) 2026 pm_elspro contributors</Copyright>
+  </PropertyGroup>
+</Project>

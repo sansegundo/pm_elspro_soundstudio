@@ -5,7 +5,7 @@
         xmlns:build="clr-namespace:ElsPro.Audio.Build;assembly=ElsPro.Audio.Build"
         xmlns:local="clr-namespace:ElsPro.SoundStudio"
         Title="ELSPro Sound Studio" Height="800" Width="1320" MinWidth="980" MinHeight="600"
-        Background="{StaticResource WindowBg}" Foreground="{StaticResource TextPrimary}"
+        Background="{DynamicResource WindowBg}" Foreground="{DynamicResource TextPrimary}"
         FontFamily="{StaticResource UiFont}" FontSize="13"
         TextOptions.TextFormattingMode="Display" UseLayoutRounding="True"
         Closing="Window_Closing" SourceInitialized="Window_SourceInitialized">
@@ -42,7 +42,7 @@
 
         <!-- ===== header / command bar ===== -->
         <DockPanel Grid.Row="0" Margin="0,0,0,12">
-            <Border DockPanel.Dock="Left" Width="36" Height="36" CornerRadius="8" Background="{StaticResource Accent}" Margin="0,0,12,0">
+            <Border DockPanel.Dock="Left" Width="36" Height="36" CornerRadius="8" Background="{DynamicResource Accent}" Margin="0,0,12,0">
                 <TextBlock Text="&#xE767;" Style="{StaticResource Icon}" FontSize="18" Foreground="White" HorizontalAlignment="Center" />
             </Border>
             <Button DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Click="Build_Click" Margin="8,0,0,0" Padding="16,6"
@@ -77,8 +77,22 @@
                     <TextBlock Text="Neu" />
                 </StackPanel>
             </Button>
+            <Border DockPanel.Dock="Right" Style="{StaticResource ToolbarSeparator}" />
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" ToolTip="Darstellung: wie Windows, hell oder dunkel">
+                <TextBlock Text="&#xE790;" Style="{StaticResource Icon}" Foreground="{DynamicResource TextSecondary}" Margin="0,0,8,0" />
+                <ComboBox x:Name="ThemeBox" Width="104" SelectionChanged="ThemeBox_SelectionChanged">
+                    <ComboBoxItem Content="System" />
+                    <ComboBoxItem Content="Hell" />
+                    <ComboBoxItem Content="Dunkel" />
+                </ComboBox>
+            </StackPanel>
             <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                <TextBlock Text="ELSPro Sound Studio" FontSize="16" FontWeight="SemiBold" />
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="ELSPro Sound Studio" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <Border Background="{DynamicResource NeutralBg}" CornerRadius="8" Padding="7,1" Margin="8,2,0,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="VersionText" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" />
+                    </Border>
+                </StackPanel>
                 <TextBlock x:Name="ProjectNameText" Style="{StaticResource Caption}" Text="Unbenannt" TextTrimming="CharacterEllipsis" />
             </StackPanel>
         </DockPanel>
@@ -152,7 +166,7 @@
                         </StackPanel>
                     </DockPanel>
 
-                    <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Divider}" BorderThickness="0,1,0,0" Padding="6,12,6,0" Margin="0,8,0,0">
+                    <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Divider}" BorderThickness="0,1,0,0" Padding="6,12,6,0" Margin="0,8,0,0">
                         <StackPanel>
                             <TextBlock Text="ID" Style="{StaticResource FieldLabel}" />
                             <TextBox Text="{Binding ElementName=GroupList, Path=SelectedItem.Id, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" />
@@ -209,7 +223,7 @@
                         <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Click="Play_Click" Margin="2,0,0,0"
                                 ToolTip="Spielt den Ton so, wie er gebaut wird (Mono, Samplerate, Lautstärke, ggf. als Schleife)">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE768;" Style="{StaticResource Icon}" Foreground="{StaticResource Accent}" Margin="0,0,8,0" />
+                                <TextBlock Text="&#xE768;" Style="{StaticResource Icon}" Foreground="{DynamicResource AccentText}" Margin="0,0,8,0" />
                                 <TextBlock Text="Vorschau" />
                             </StackPanel>
                         </Button>
@@ -230,12 +244,13 @@
                                   Drop="SoundGrid_Drop" DragOver="SoundGrid_DragOver" SelectionMode="Extended"
                                   MouseDoubleClick="SoundGrid_MouseDoubleClick">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="ID" Binding="{Binding Id, UpdateSourceTrigger=LostFocus}" Width="120" />
-                                <DataGridTextColumn Header="Anzeigename" Binding="{Binding Label}" Width="140" />
+                                <DataGridTextColumn Header="ID" Binding="{Binding Id, UpdateSourceTrigger=LostFocus}" EditingElementStyle="{StaticResource GridEditBox}" Width="120" />
+                                <DataGridTextColumn Header="Anzeigename" Binding="{Binding Label}" EditingElementStyle="{StaticResource GridEditBox}" Width="140" />
                                 <DataGridComboBoxColumn Header="Art" ItemsSource="{Binding Source={StaticResource Kinds}}" SelectedItemBinding="{Binding Kind}" Width="100">
                                     <DataGridComboBoxColumn.ElementStyle>
                                         <Style TargetType="ComboBox">
                                             <Setter Property="ItemTemplate" Value="{StaticResource KindTemplate}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
                                         </Style>
                                     </DataGridComboBoxColumn.ElementStyle>
                                     <DataGridComboBoxColumn.EditingElementStyle>
@@ -247,9 +262,9 @@
                                 </DataGridComboBoxColumn>
                                 <DataGridCheckBoxColumn Header="Schleife" Binding="{Binding Loop, UpdateSourceTrigger=PropertyChanged}" Width="80"
                                                         ElementStyle="{StaticResource GridCheckBox}" EditingElementStyle="{StaticResource GridCheckBox}" />
-                                <DataGridTextColumn Header="Lautst. (dB)" Binding="{Binding VolumeDb}" Width="98" />
-                                <DataGridTextColumn Header="Reichweite" Binding="{Binding Range}" Width="92" />
-                                <DataGridTextColumn Header="Überbl. (ms)" Binding="{Binding LoopCrossfadeMs}" Width="100">
+                                <DataGridTextColumn Header="Lautst. (dB)" Binding="{Binding VolumeDb}" EditingElementStyle="{StaticResource GridEditBox}" Width="98" />
+                                <DataGridTextColumn Header="Reichweite" Binding="{Binding Range}" EditingElementStyle="{StaticResource GridEditBox}" Width="92" />
+                                <DataGridTextColumn Header="Überbl. (ms)" Binding="{Binding LoopCrossfadeMs}" EditingElementStyle="{StaticResource GridEditBox}" Width="100">
                                     <DataGridTextColumn.HeaderStyle>
                                         <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
                                             <Setter Property="ToolTip" Value="Loop-Überblendung: Ende wird phasenrichtig in den Anfang überblendet (0 = aus). Wird beim Build angewendet, die WAV bleibt unverändert." />
@@ -260,13 +275,13 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <DockPanel LastChildFill="False">
-                                                <Border x:Name="Pill" DockPanel.Dock="Left" CornerRadius="11" Padding="8,3,10,3" Background="{StaticResource NeutralBg}"
+                                                <Border x:Name="Pill" DockPanel.Dock="Left" CornerRadius="11" Padding="8,3,10,3" Background="{DynamicResource NeutralBg}"
                                                         ToolTip="{Binding LoopStatus}">
                                                     <StackPanel Orientation="Horizontal">
                                                         <TextBlock x:Name="PillIcon" Text="&#xE9CE;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,6,0"
-                                                                   Foreground="{StaticResource TextSecondary}" />
+                                                                   Foreground="{DynamicResource TextSecondary}" />
                                                         <TextBlock x:Name="PillText" Text="{Binding LoopSummary}" FontSize="12" FontWeight="SemiBold"
-                                                                   Foreground="{StaticResource TextSecondary}" />
+                                                                   Foreground="{DynamicResource TextSecondary}" />
                                                     </StackPanel>
                                                 </Border>
                                                 <Button x:Name="FixButton" DockPanel.Dock="Left" Style="{StaticResource SoftAccentButton}" Content="Beheben"
@@ -275,22 +290,22 @@
                                             </DockPanel>
                                             <DataTemplate.Triggers>
                                                 <DataTrigger Binding="{Binding LoopState}" Value="{x:Static local:LoopState.Ok}">
-                                                    <Setter TargetName="Pill" Property="Background" Value="{StaticResource SuccessBg}" />
+                                                    <Setter TargetName="Pill" Property="Background" Value="{DynamicResource SuccessBg}" />
                                                     <Setter TargetName="PillIcon" Property="Text" Value="&#xE73E;" />
-                                                    <Setter TargetName="PillIcon" Property="Foreground" Value="{StaticResource SuccessFg}" />
-                                                    <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource SuccessFg}" />
+                                                    <Setter TargetName="PillIcon" Property="Foreground" Value="{DynamicResource SuccessFg}" />
+                                                    <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource SuccessFg}" />
                                                 </DataTrigger>
                                                 <DataTrigger Binding="{Binding LoopState}" Value="{x:Static local:LoopState.Warning}">
-                                                    <Setter TargetName="Pill" Property="Background" Value="{StaticResource WarningBg}" />
+                                                    <Setter TargetName="Pill" Property="Background" Value="{DynamicResource WarningBg}" />
                                                     <Setter TargetName="PillIcon" Property="Text" Value="&#xE7BA;" />
-                                                    <Setter TargetName="PillIcon" Property="Foreground" Value="{StaticResource WarningFg}" />
-                                                    <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource WarningFg}" />
+                                                    <Setter TargetName="PillIcon" Property="Foreground" Value="{DynamicResource WarningFg}" />
+                                                    <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource WarningFg}" />
                                                 </DataTrigger>
                                                 <DataTrigger Binding="{Binding LoopState}" Value="{x:Static local:LoopState.Error}">
-                                                    <Setter TargetName="Pill" Property="Background" Value="{StaticResource DangerBg}" />
+                                                    <Setter TargetName="Pill" Property="Background" Value="{DynamicResource DangerBg}" />
                                                     <Setter TargetName="PillIcon" Property="Text" Value="&#xEA39;" />
-                                                    <Setter TargetName="PillIcon" Property="Foreground" Value="{StaticResource DangerFg}" />
-                                                    <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource DangerFg}" />
+                                                    <Setter TargetName="PillIcon" Property="Foreground" Value="{DynamicResource DangerFg}" />
+                                                    <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource DangerFg}" />
                                                 </DataTrigger>
                                                 <DataTrigger Binding="{Binding LoopState}" Value="{x:Static local:LoopState.Checking}">
                                                     <Setter TargetName="PillIcon" Property="Text" Value="&#xE895;" />
@@ -308,7 +323,7 @@
                                 <DataGridTextColumn Header="Datei" Binding="{Binding File}" IsReadOnly="True" Width="*" MinWidth="70">
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
-                                            <Setter Property="Foreground" Value="{StaticResource TextSecondary}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
                                             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
                                             <Setter Property="ToolTip" Value="{Binding File}" />
                                         </Style>
@@ -329,7 +344,7 @@
                                     </Style.Triggers>
                                 </Style>
                             </StackPanel.Style>
-                            <TextBlock Text="&#xE896;" Style="{StaticResource Icon}" FontSize="32" Foreground="{StaticResource TextTertiary}" HorizontalAlignment="Center" />
+                            <TextBlock Text="&#xE896;" Style="{StaticResource Icon}" FontSize="32" Foreground="{DynamicResource TextTertiary}" HorizontalAlignment="Center" />
                             <TextBlock Text="Noch keine Töne in dieser Gruppe" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,10,0,2" />
                             <TextBlock Text="WAV-Dateien hierher ziehen oder „WAV hinzufügen“ wählen" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
                         </StackPanel>
@@ -352,10 +367,10 @@
                     </Button>
                     <TextBlock Text="Protokoll" Style="{StaticResource SectionTitle}" FontSize="13" />
                 </DockPanel>
-                <Border Background="{StaticResource SubtleBg}" BorderBrush="{StaticResource Divider}" BorderThickness="0,1,0,0" CornerRadius="0,0,10,10">
+                <Border Background="{DynamicResource SubtleBg}" BorderBrush="{DynamicResource Divider}" BorderThickness="0,1,0,0" CornerRadius="0,0,10,10">
                     <TextBox x:Name="LogBox" IsReadOnly="True" FontFamily="{StaticResource MonoFont}" FontSize="12"
                              Background="Transparent" BorderThickness="0" Padding="12,8" VerticalContentAlignment="Top"
-                             Foreground="{StaticResource TextSecondary}"
+                             Foreground="{DynamicResource TextSecondary}"
                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextWrapping="NoWrap" />
                 </Border>
             </DockPanel>
@@ -363,7 +378,7 @@
 
         <!-- ===== status ===== -->
         <DockPanel Grid.Row="5" Margin="2,8,2,8">
-            <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="{StaticResource SuccessFg}" Margin="0,0,8,0" VerticalAlignment="Center" />
+            <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="{DynamicResource SuccessFg}" Margin="0,0,8,0" VerticalAlignment="Center" />
             <TextBlock x:Name="StatusText" Text="Bereit" Style="{StaticResource Caption}" />
         </DockPanel>
     </Grid>

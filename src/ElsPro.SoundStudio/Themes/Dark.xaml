@@ -1,0 +1,34 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Farbpalette dunkel -->
+    <SolidColorBrush x:Key="WindowBg" Color="#202020" />
+    <SolidColorBrush x:Key="CardBg" Color="#2B2B2B" />
+    <SolidColorBrush x:Key="SubtleBg" Color="#262626" />
+    <SolidColorBrush x:Key="HoverBg" Color="#333333" />
+    <SolidColorBrush x:Key="PressedBg" Color="#3B3B3B" />
+    <SolidColorBrush x:Key="BorderBrush" Color="#383838" />
+    <SolidColorBrush x:Key="ControlBorder" Color="#4A4A4A" />
+    <SolidColorBrush x:Key="ControlBorderHover" Color="#626262" />
+    <SolidColorBrush x:Key="Divider" Color="#353535" />
+    <SolidColorBrush x:Key="TextPrimary" Color="#F2F2F2" />
+    <SolidColorBrush x:Key="TextSecondary" Color="#B5B5B5" />
+    <SolidColorBrush x:Key="TextTertiary" Color="#8A8A8A" />
+    <SolidColorBrush x:Key="Accent" Color="#3B82F6" />
+    <SolidColorBrush x:Key="AccentHover" Color="#5B97F8" />
+    <SolidColorBrush x:Key="AccentPressed" Color="#2F6FE0" />
+    <SolidColorBrush x:Key="AccentText" Color="#7FB0FF" />
+    <SolidColorBrush x:Key="AccentSoft" Color="#22324B" />
+    <SolidColorBrush x:Key="AccentSoftHover" Color="#2B3E5C" />
+    <SolidColorBrush x:Key="SuccessFg" Color="#4ADE80" />
+    <SolidColorBrush x:Key="SuccessBg" Color="#183324" />
+    <SolidColorBrush x:Key="WarningFg" Color="#FBBF24" />
+    <SolidColorBrush x:Key="WarningBg" Color="#3A2E12" />
+    <SolidColorBrush x:Key="DangerFg" Color="#F87171" />
+    <SolidColorBrush x:Key="DangerBg" Color="#3D1D1D" />
+    <SolidColorBrush x:Key="NeutralBg" Color="#363636" />
+    <SolidColorBrush x:Key="CheckBorder" Color="#8A8A8A" />
+    <SolidColorBrush x:Key="CheckBorderHover" Color="#B5B5B5" />
+    <SolidColorBrush x:Key="ScrollThumbFill" Color="#4D4D4D" />
+    <SolidColorBrush x:Key="ScrollThumbFillHover" Color="#686868" />
+    <SolidColorBrush x:Key="ScrollThumbFillDrag" Color="#808080" />
+</ResourceDictionary>

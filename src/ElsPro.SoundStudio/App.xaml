@@ -4,6 +4,11 @@
              xmlns:local="clr-namespace:ElsPro.SoundStudio"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
-        <ResourceDictionary Source="Theme.xaml" />
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- the colour palette (Themes/Light.xaml or Themes/Dark.xaml) is inserted at index 0 by ThemeManager -->
+                <ResourceDictionary Source="Theme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
     </Application.Resources>
 </Application>

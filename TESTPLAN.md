@@ -25,6 +25,8 @@ geschnittene Schleife, eine Datei mit „horn“ im Namen).
 | 1.11 | Build ohne Ausgabeordner | Resource in `build/pm_elspro_sounds_test/` neben der Projektdatei, Log mit AWC-Größen und Warnungen |
 | 1.12 | „max. AWC (KiB)“ auf 200 setzen, Build | Große Gruppen werden auf `<gruppe>_2.awc` usw. aufgeteilt; Warnung, falls ein Ton allein zu groß ist |
 | 1.13 | Ungespeicherte Änderung, Fenster schließen | Nachfrage Speichern/Verwerfen/Abbrechen |
+| 1.14 | Darstellung oben rechts auf „Dunkel“, dann „Hell“, dann „System“ stellen | Fenster inkl. Titelleiste wechselt sofort; „System“ entspricht der Windows-Einstellung; nach Neustart bleibt die Wahl erhalten |
+| 1.15 | Bei „System“ in Windows den App-Modus umstellen (Einstellungen → Personalisierung → Farben) | App wechselt ohne Neustart mit |
 
 ## 2. Pack im Spiel testen
 

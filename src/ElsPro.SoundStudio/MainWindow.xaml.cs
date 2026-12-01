@@ -27,6 +27,9 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        VersionText.Text = AppVersion;
+        ThemeBox.SelectedIndex = (int)ThemeManager.Mode;
+        ThemeManager.Changed += ApplyTitleBarTheme;
         GroupList.ItemsSource = _groups;
         LoadProject(NewProject(), null);
         string[] args = Environment.GetCommandLineArgs();
@@ -185,6 +188,7 @@ public partial class MainWindow : Window
     {
         if (_building || !ConfirmDiscard()) { e.Cancel = true; return; }
         _player.Dispose();
+        ThemeManager.Changed -= ApplyTitleBarTheme;
     }
 
     // ---------- groups ----------
@@ -456,7 +460,7 @@ public partial class MainWindow : Window
     private void SetStatus(string text, StatusKind kind)
     {
         StatusText.Text = text;
-        StatusDot.Fill = (Brush)FindResource(kind switch
+        StatusDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, kind switch
         {
             StatusKind.Busy => "Accent",
             StatusKind.Error => "DangerFg",
@@ -466,11 +470,35 @@ public partial class MainWindow : Window
 
     private void ClearLog_Click(object sender, RoutedEventArgs e) => LogBox.Clear();
 
+    /// <summary>Version shown in the header, e.g. <c>1.0.0-beta</c> (without the source revision suffix).</summary>
+    private static string AppVersion
+    {
+        get
+        {
+            var asm = typeof(MainWindow).Assembly;
+            string? v = ((System.Reflection.AssemblyInformationalVersionAttribute?)Attribute.GetCustomAttribute(
+                asm, typeof(System.Reflection.AssemblyInformationalVersionAttribute)))?.InformationalVersion;
+            v ??= asm.GetName().Version?.ToString(3) ?? "";
+            int plus = v.IndexOf('+');
+            return plus >= 0 ? v[..plus] : v;
+        }
+    }
+
+    private void ThemeBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (ThemeBox.SelectedIndex >= 0) ThemeManager.SetMode((AppTheme)ThemeBox.SelectedIndex);
+    }
+
+    private void Window_SourceInitialized(object? sender, EventArgs e) => ApplyTitleBarTheme();
+
     /// <summary>Colours the Windows 11 title bar like the window background (ignored on older Windows).</summary>
-    private void Window_SourceInitialized(object? sender, EventArgs e)
+    private void ApplyTitleBarTheme()
     {
         var hwnd = new WindowInteropHelper(this).Handle;
-        int caption = 0x00F6F4F3; // COLORREF (BGR) of #F3F4F6
+        if (hwnd == IntPtr.Zero) return;
+        int dark = ThemeManager.IsDark ? 1 : 0;
+        _ = DwmSetWindowAttribute(hwnd, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, ref dark, sizeof(int));
+        int caption = ThemeManager.IsDark ? 0x00202020 : 0x00F6F4F3; // COLORREF (BGR) of WindowBg
         _ = DwmSetWindowAttribute(hwnd, 35 /* DWMWA_CAPTION_COLOR */, ref caption, sizeof(int));
     }
 
