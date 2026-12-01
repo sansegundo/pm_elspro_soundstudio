@@ -12,12 +12,12 @@ geschnittene Schleife, eine Datei mit „horn“ im Namen).
 | # | Schritt | Erwartung |
 | --- | --- | --- |
 | 1.1 | App starten | Fenster „ELSPro Sound Studio – Unbenannt“, Gruppe „Polizei“ vorhanden |
-| 1.2 | Datei → Neues Pack, Resource-Name `pm_elspro_sounds_test` eintragen | Titel zeigt `*` (geändert) |
+| 1.2 | „Neu“ (Strg+N), Resource-Name `pm_elspro_sounds_test` eintragen | Titel zeigt `*`, Kopfzeile „● Ungespeichert“ |
 | 1.3 | Gruppe + → ID `feuerwehr`, Name „Feuerwehr“ | Liste zeigt „Feuerwehr (feuerwehr, 0 Töne)“ |
 | 1.4 | WAVs aus dem Explorer auf die Tabelle ziehen (auch einen Ordner) | Je WAV eine Zeile, ID aus Dateiname (klein, `_`), doppelte IDs bekommen `_2`; Nicht-WAVs werden im Log übersprungen |
-| 1.5 | Spalte „Loop-Prüfung“ beobachten | Nach kurzer Zeit ✓ bzw. orange ⚠ bei der schlecht geschnittenen Schleife |
-| 1.5a | Bei der ⚠-Zeile „Beheben“ klicken (bzw. „Alle Loops beheben“) | Spalte „Überblend. (ms)“ zeigt 30, Prüfung läuft neu und zeigt ✓ … · überblendet 30 ms; Vorschau ohne Klick am Übergang; Titel zeigt `*` |
-| 1.6 | Schleife bei einem Ton abwählen | Status „keine Schleife“ |
+| 1.5 | Spalte „Loop-Prüfung“ beobachten | Nach kurzer Zeit grüne Pill „Sauber“ bzw. orange „Klickt“ bei der schlecht geschnittenen Schleife; ausführlicher Text im Tooltip |
+| 1.5a | Bei der Zeile mit oranger Pill „Klickt“ auf „Beheben“ klicken (bzw. „Alle beheben“) | Spalte „Überbl. (ms)“ zeigt 30, Prüfung läuft neu, Pill wird grün „Sauber · 30 ms“; Vorschau ohne Klick am Übergang; Kopfzeile zeigt „● Ungespeichert“ |
+| 1.6 | Schleife bei einem Ton abwählen | Graue Pill „Keine Schleife“ |
 | 1.7 | Ton auswählen, ▶ Vorschau (oder Doppelklick) | Ton spielt mono in Ziel-Samplerate; bei Schleife endlos, Übergang hörbar; ■ Stopp beendet |
 | 1.8 | Lautstärke −12 eintragen, Vorschau | Deutlich leiser; Loop-Prüfung läuft neu |
 | 1.9 | ID ungültig ändern (z. B. `Mein Ton`), Build | Build bricht mit Fehlerliste im Log ab, keine Dateien halb geschrieben |
