@@ -3,18 +3,22 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:sys="clr-namespace:System;assembly=mscorlib"
         xmlns:build="clr-namespace:ElsPro.Audio.Build;assembly=ElsPro.Audio.Build"
-        Title="ELSPro Sound Studio" Height="760" Width="1240" MinWidth="900" MinHeight="560"
-        Closing="Window_Closing">
+        xmlns:local="clr-namespace:ElsPro.SoundStudio"
+        Title="ELSPro Sound Studio" Height="800" Width="1320" MinWidth="980" MinHeight="600"
+        Background="{StaticResource WindowBg}" Foreground="{StaticResource TextPrimary}"
+        FontFamily="{StaticResource UiFont}" FontSize="13"
+        TextOptions.TextFormattingMode="Display" UseLayoutRounding="True"
+        Closing="Window_Closing" SourceInitialized="Window_SourceInitialized">
     <Window.Resources>
         <ObjectDataProvider x:Key="Kinds" MethodName="GetValues" ObjectType="{x:Type sys:Enum}">
             <ObjectDataProvider.MethodParameters>
                 <x:Type TypeName="build:SoundKind" />
             </ObjectDataProvider.MethodParameters>
         </ObjectDataProvider>
-        <Style TargetType="Button">
-            <Setter Property="Padding" Value="10,3" />
-            <Setter Property="Margin" Value="0,0,6,0" />
-        </Style>
+        <local:KindLabelConverter x:Key="KindLabel" />
+        <DataTemplate x:Key="KindTemplate">
+            <TextBlock Text="{Binding Converter={StaticResource KindLabel}}" />
+        </DataTemplate>
     </Window.Resources>
     <Window.CommandBindings>
         <CommandBinding Command="ApplicationCommands.New" Executed="New_Executed" />
@@ -22,172 +26,345 @@
         <CommandBinding Command="ApplicationCommands.Save" Executed="Save_Executed" />
         <CommandBinding Command="ApplicationCommands.SaveAs" Executed="SaveAs_Executed" />
     </Window.CommandBindings>
-    <DockPanel>
-        <Menu DockPanel.Dock="Top">
-            <MenuItem Header="_Datei">
-                <MenuItem Header="_Neues Pack" Command="ApplicationCommands.New" />
-                <MenuItem Header="Ö_ffnen …" Command="ApplicationCommands.Open" />
-                <MenuItem Header="_Speichern" Command="ApplicationCommands.Save" />
-                <MenuItem Header="Speichern _unter …" Command="ApplicationCommands.SaveAs" />
-                <Separator />
-                <MenuItem Header="_Beenden" Click="Exit_Click" />
-            </MenuItem>
-            <MenuItem Header="_Build" Click="Build_Click" />
-        </Menu>
+    <Window.InputBindings>
+        <KeyBinding Command="ApplicationCommands.SaveAs" Gesture="Ctrl+Shift+S" />
+    </Window.InputBindings>
 
-        <StatusBar DockPanel.Dock="Bottom">
-            <TextBlock x:Name="StatusText" Text="Bereit" />
-        </StatusBar>
+    <Grid Margin="16,12,16,0">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" MinHeight="220" />
+            <RowDefinition Height="12" />
+            <RowDefinition Height="180" MinHeight="90" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
 
-        <Grid Margin="8">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-                <RowDefinition Height="5" />
-                <RowDefinition Height="170" />
-            </Grid.RowDefinitions>
+        <!-- ===== header / command bar ===== -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,12">
+            <Border DockPanel.Dock="Left" Width="36" Height="36" CornerRadius="8" Background="{StaticResource Accent}" Margin="0,0,12,0">
+                <TextBlock Text="&#xE767;" Style="{StaticResource Icon}" FontSize="18" Foreground="White" HorizontalAlignment="Center" />
+            </Border>
+            <Button DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Click="Build_Click" Margin="8,0,0,0" Padding="16,6"
+                    ToolTip="Resource bauen (speichert vorher)">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE7B8;" Style="{StaticResource Icon}" Margin="0,0,8,0" />
+                    <TextBlock Text="Build" />
+                </StackPanel>
+            </Button>
+            <Border DockPanel.Dock="Right" Style="{StaticResource ToolbarSeparator}" />
+            <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Command="ApplicationCommands.SaveAs" ToolTip="Speichern unter … (Strg+Umschalt+S)">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE792;" Style="{StaticResource Icon}" Margin="0,0,8,0" />
+                    <TextBlock Text="Speichern unter" />
+                </StackPanel>
+            </Button>
+            <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Command="ApplicationCommands.Save" ToolTip="Speichern (Strg+S)">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE74E;" Style="{StaticResource Icon}" Margin="0,0,8,0" />
+                    <TextBlock Text="Speichern" />
+                </StackPanel>
+            </Button>
+            <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Command="ApplicationCommands.Open" ToolTip="Öffnen (Strg+O)">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE8E5;" Style="{StaticResource Icon}" Margin="0,0,8,0" />
+                    <TextBlock Text="Öffnen" />
+                </StackPanel>
+            </Button>
+            <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Command="ApplicationCommands.New" ToolTip="Neues Pack (Strg+N)">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE8A5;" Style="{StaticResource Icon}" Margin="0,0,8,0" />
+                    <TextBlock Text="Neu" />
+                </StackPanel>
+            </Button>
+            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                <TextBlock Text="ELSPro Sound Studio" FontSize="16" FontWeight="SemiBold" />
+                <TextBlock x:Name="ProjectNameText" Style="{StaticResource Caption}" Text="Unbenannt" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </DockPanel>
 
-            <!-- pack settings -->
-            <GroupBox Header="Pack" Grid.Row="0" Padding="6">
+        <!-- ===== pack settings ===== -->
+        <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,0,0,12" Padding="16,12">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Left" Text="Pack" Style="{StaticResource SectionTitle}" VerticalAlignment="Bottom" Margin="0,0,24,7" />
                 <WrapPanel>
-                    <TextBlock Text="Resource-Name" VerticalAlignment="Center" Margin="0,0,6,0" />
-                    <TextBox x:Name="PackBox" Width="190" Margin="0,0,14,0" TextChanged="Settings_Changed"
-                             ToolTip="Name der FiveM-Resource, nur a-z, 0-9 und _ (z. B. pm_elspro_sounds_de)" />
-                    <TextBlock Text="Präfix" VerticalAlignment="Center" Margin="0,0,6,0" />
-                    <TextBox x:Name="PrefixBox" Width="110" Margin="0,0,14,0" TextChanged="Settings_Changed"
-                             ToolTip="Präfix für SoundSet und ScriptNames; leer = aus Resource-Name abgeleitet" />
-                    <TextBlock Text="Samplerate" VerticalAlignment="Center" Margin="0,0,6,0" />
-                    <ComboBox x:Name="RateBox" Width="80" Margin="0,0,14,0" IsEditable="True" SelectionChanged="Settings_Changed"
-                              LostFocus="Settings_Changed">
-                        <sys:String>22050</sys:String>
-                        <sys:String>32000</sys:String>
-                        <sys:String>44100</sys:String>
-                        <sys:String>48000</sys:String>
-                    </ComboBox>
-                    <TextBlock Text="max. AWC (KiB)" VerticalAlignment="Center" Margin="0,0,6,0" />
-                    <TextBox x:Name="MaxSizeBox" Width="70" Margin="0,0,14,0" TextChanged="Settings_Changed"
-                             ToolTip="Obergrenze pro AWC-Container; größere Gruppen werden aufgeteilt. Der echte Grenzwert ist noch offen." />
-                    <TextBlock Text="Ausgabe" VerticalAlignment="Center" Margin="0,0,6,0" />
-                    <TextBox x:Name="OutputBox" Width="230" Margin="0,0,4,0"
-                             ToolTip="Ordner, in dem &lt;pack&gt;/ erzeugt wird; leer = 'build' neben der Projektdatei" />
-                    <Button Content="…" Click="ChooseOutput_Click" Padding="6,1" />
+                    <StackPanel Margin="0,0,16,0">
+                        <TextBlock Text="Resource-Name" Style="{StaticResource FieldLabel}" />
+                        <TextBox x:Name="PackBox" Width="200" TextChanged="Settings_Changed"
+                                 ToolTip="Name der FiveM-Resource, nur a-z, 0-9 und _ (z. B. pm_elspro_sounds_de)" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,16,0">
+                        <TextBlock Text="Präfix" Style="{StaticResource FieldLabel}" />
+                        <TextBox x:Name="PrefixBox" Width="120" TextChanged="Settings_Changed"
+                                 ToolTip="Präfix für SoundSet und ScriptNames; leer = aus Resource-Name abgeleitet" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,16,0">
+                        <TextBlock Text="Samplerate (Hz)" Style="{StaticResource FieldLabel}" />
+                        <ComboBox x:Name="RateBox" Width="100" IsEditable="True" SelectionChanged="Settings_Changed" LostFocus="Settings_Changed">
+                            <sys:String>22050</sys:String>
+                            <sys:String>32000</sys:String>
+                            <sys:String>44100</sys:String>
+                            <sys:String>48000</sys:String>
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,16,0">
+                        <TextBlock Text="max. AWC (KiB)" Style="{StaticResource FieldLabel}" />
+                        <TextBox x:Name="MaxSizeBox" Width="90" TextChanged="Settings_Changed"
+                                 ToolTip="Obergrenze pro AWC-Container; größere Gruppen werden aufgeteilt. Der echte Grenzwert ist noch offen." />
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="Ausgabeordner" Style="{StaticResource FieldLabel}" />
+                        <StackPanel Orientation="Horizontal">
+                            <TextBox x:Name="OutputBox" Width="260"
+                                     ToolTip="Ordner, in dem &lt;pack&gt;/ erzeugt wird; leer = 'build' neben der Projektdatei" />
+                            <Button Click="ChooseOutput_Click" Margin="6,0,0,0" Padding="8,6" ToolTip="Ordner wählen">
+                                <TextBlock Text="&#xE838;" Style="{StaticResource Icon}" />
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
                 </WrapPanel>
-            </GroupBox>
+            </DockPanel>
+        </Border>
 
-            <Grid Grid.Row="1" Margin="0,6,0,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="270" />
-                    <ColumnDefinition Width="5" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
+        <!-- ===== groups + sounds ===== -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="260" MinWidth="200" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
 
-                <!-- groups -->
-                <GroupBox Header="Gruppen (je Gruppe ein AWC-Container)" Grid.Column="0" Padding="4">
-                    <DockPanel>
-                        <StackPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
-                            <Grid Margin="0,0,0,4">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="50" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="ID" VerticalAlignment="Center" />
-                                <TextBox Grid.Column="1" Text="{Binding ElementName=GroupList, Path=SelectedItem.Id, UpdateSourceTrigger=PropertyChanged}" />
-                            </Grid>
-                            <Grid Margin="0,0,0,6">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="50" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Name" VerticalAlignment="Center" />
-                                <TextBox Grid.Column="1" Text="{Binding ElementName=GroupList, Path=SelectedItem.Label, UpdateSourceTrigger=PropertyChanged}" />
-                            </Grid>
-                            <StackPanel Orientation="Horizontal">
-                                <Button Content="Gruppe +" Click="AddGroup_Click" />
-                                <Button Content="Entfernen" Click="RemoveGroup_Click" />
-                            </StackPanel>
+            <!-- groups -->
+            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="10,14,10,12">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="6,0,0,10">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Click="RemoveGroup_Click" Padding="7,5" MinHeight="28"
+                                ToolTip="Gruppe entfernen">
+                            <TextBlock Text="&#xE74D;" Style="{StaticResource Icon}" FontSize="13" />
+                        </Button>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Click="AddGroup_Click" Padding="7,5" MinHeight="28"
+                                ToolTip="Gruppe hinzufügen">
+                            <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="13" />
+                        </Button>
+                        <StackPanel>
+                            <TextBlock Text="Gruppen" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="je Gruppe ein AWC-Container" Style="{StaticResource Caption}" />
                         </StackPanel>
-                        <ListBox x:Name="GroupList" DisplayMemberPath="Display" SelectionChanged="GroupList_SelectionChanged" />
                     </DockPanel>
-                </GroupBox>
 
-                <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" />
-
-                <!-- sounds -->
-                <GroupBox Header="Töne – WAV-Dateien hierher ziehen" Grid.Column="2" Padding="4">
-                    <DockPanel>
-                        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,6,0,0">
-                            <Button Content="WAV hinzufügen …" Click="AddWav_Click" />
-                            <Button Content="Entfernen" Click="RemoveSound_Click" />
-                            <Button Content="▶ Vorschau" Click="Play_Click" ToolTip="Spielt den Ton so, wie er gebaut wird (Mono, Samplerate, Lautstärke, ggf. als Schleife)" />
-                            <Button Content="■ Stopp" Click="Stop_Click" />
-                            <Button Content="Loops prüfen" Click="CheckLoops_Click" />
-                            <Button Content="Alle Loops beheben" Click="FixAllLoops_Click"
-                                    ToolTip="Setzt bei jeder klickenden Schleife eine Loop-Überblendung (WAV-Dateien bleiben unverändert)" />
-                            <Button Content="Build" Click="Build_Click" FontWeight="Bold" Margin="20,0,0,0" />
+                    <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Divider}" BorderThickness="0,1,0,0" Padding="6,12,6,0" Margin="0,8,0,0">
+                        <StackPanel>
+                            <TextBlock Text="ID" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding ElementName=GroupList, Path=SelectedItem.Id, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" />
+                            <TextBlock Text="Name" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding ElementName=GroupList, Path=SelectedItem.Label, UpdateSourceTrigger=PropertyChanged}" />
                         </StackPanel>
+                    </Border>
+
+                    <ListBox x:Name="GroupList" SelectionChanged="GroupList_SelectionChanged" ItemContainerStyle="{StaticResource NavItem}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="4,0,0,0">
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+
+            <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" />
+
+            <!-- sounds -->
+            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="0,14,0,0">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="16,0,12,10" LastChildFill="False">
+                        <StackPanel DockPanel.Dock="Left">
+                            <TextBlock Text="Töne" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="WAV-Dateien oder Ordner hierher ziehen · Doppelklick spielt ab" Style="{StaticResource Caption}" />
+                        </StackPanel>
+
+                        <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Click="FixAllLoops_Click" Margin="2,0,0,0"
+                                ToolTip="Setzt bei jeder klickenden Schleife eine Loop-Überblendung (WAV-Dateien bleiben unverändert)">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE90F;" Style="{StaticResource Icon}" Margin="0,0,8,0" />
+                                <TextBlock Text="Alle beheben" />
+                            </StackPanel>
+                        </Button>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Click="CheckLoops_Click" Margin="2,0,0,0"
+                                ToolTip="Alle Schleifen neu prüfen">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE9D5;" Style="{StaticResource Icon}" Margin="0,0,8,0" />
+                                <TextBlock Text="Loops prüfen" />
+                            </StackPanel>
+                        </Button>
+                        <Border DockPanel.Dock="Right" Style="{StaticResource ToolbarSeparator}" />
+                        <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Click="Stop_Click" Margin="2,0,0,0" ToolTip="Vorschau stoppen">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE15B;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" />
+                                <TextBlock Text="Stopp" />
+                            </StackPanel>
+                        </Button>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Click="Play_Click" Margin="2,0,0,0"
+                                ToolTip="Spielt den Ton so, wie er gebaut wird (Mono, Samplerate, Lautstärke, ggf. als Schleife)">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE768;" Style="{StaticResource Icon}" Foreground="{StaticResource Accent}" Margin="0,0,8,0" />
+                                <TextBlock Text="Vorschau" />
+                            </StackPanel>
+                        </Button>
+                        <Border DockPanel.Dock="Right" Style="{StaticResource ToolbarSeparator}" />
+                        <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Click="RemoveSound_Click" Margin="2,0,0,0" ToolTip="Ausgewählte Töne entfernen">
+                            <TextBlock Text="&#xE74D;" Style="{StaticResource Icon}" />
+                        </Button>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Click="AddWav_Click" ToolTip="WAV-Dateien hinzufügen">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" Margin="0,0,8,0" />
+                                <TextBlock Text="WAV hinzufügen" />
+                            </StackPanel>
+                        </Button>
+                    </DockPanel>
+
+                    <Grid>
                         <DataGrid x:Name="SoundGrid" AutoGenerateColumns="False" CanUserAddRows="False" AllowDrop="True"
                                   Drop="SoundGrid_Drop" DragOver="SoundGrid_DragOver" SelectionMode="Extended"
-                                  HeadersVisibility="Column" MouseDoubleClick="SoundGrid_MouseDoubleClick">
+                                  MouseDoubleClick="SoundGrid_MouseDoubleClick">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="ID" Binding="{Binding Id, UpdateSourceTrigger=LostFocus}" Width="130" />
-                                <DataGridTextColumn Header="Anzeigename" Binding="{Binding Label}" Width="150" />
-                                <DataGridComboBoxColumn Header="Art" ItemsSource="{Binding Source={StaticResource Kinds}}" SelectedItemBinding="{Binding Kind}" Width="80" />
-                                <DataGridCheckBoxColumn Header="Schleife" Binding="{Binding Loop, UpdateSourceTrigger=PropertyChanged}" Width="60" />
-                                <DataGridTextColumn Header="Lautst. (dB)" Binding="{Binding VolumeDb}" Width="80" />
-                                <DataGridTextColumn Header="Reichweite" Binding="{Binding Range}" Width="75" />
-                                <DataGridTextColumn Header="Überblend. (ms)" Binding="{Binding LoopCrossfadeMs}" Width="95">
+                                <DataGridTextColumn Header="ID" Binding="{Binding Id, UpdateSourceTrigger=LostFocus}" Width="120" />
+                                <DataGridTextColumn Header="Anzeigename" Binding="{Binding Label}" Width="140" />
+                                <DataGridComboBoxColumn Header="Art" ItemsSource="{Binding Source={StaticResource Kinds}}" SelectedItemBinding="{Binding Kind}" Width="100">
+                                    <DataGridComboBoxColumn.ElementStyle>
+                                        <Style TargetType="ComboBox">
+                                            <Setter Property="ItemTemplate" Value="{StaticResource KindTemplate}" />
+                                        </Style>
+                                    </DataGridComboBoxColumn.ElementStyle>
+                                    <DataGridComboBoxColumn.EditingElementStyle>
+                                        <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+                                            <Setter Property="ItemTemplate" Value="{StaticResource KindTemplate}" />
+                                            <Setter Property="MinHeight" Value="28" />
+                                        </Style>
+                                    </DataGridComboBoxColumn.EditingElementStyle>
+                                </DataGridComboBoxColumn>
+                                <DataGridCheckBoxColumn Header="Schleife" Binding="{Binding Loop, UpdateSourceTrigger=PropertyChanged}" Width="80"
+                                                        ElementStyle="{StaticResource GridCheckBox}" EditingElementStyle="{StaticResource GridCheckBox}" />
+                                <DataGridTextColumn Header="Lautst. (dB)" Binding="{Binding VolumeDb}" Width="98" />
+                                <DataGridTextColumn Header="Reichweite" Binding="{Binding Range}" Width="92" />
+                                <DataGridTextColumn Header="Überbl. (ms)" Binding="{Binding LoopCrossfadeMs}" Width="100">
                                     <DataGridTextColumn.HeaderStyle>
-                                        <Style TargetType="DataGridColumnHeader">
+                                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
                                             <Setter Property="ToolTip" Value="Loop-Überblendung: Ende wird phasenrichtig in den Anfang überblendet (0 = aus). Wird beim Build angewendet, die WAV bleibt unverändert." />
                                         </Style>
                                     </DataGridTextColumn.HeaderStyle>
                                 </DataGridTextColumn>
-                                <DataGridTemplateColumn Header="Loop-Prüfung" Width="260">
+                                <DataGridTemplateColumn Header="Loop-Prüfung" Width="1.2*" MinWidth="170">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <DockPanel LastChildFill="True">
-                                            <Button DockPanel.Dock="Right" Content="Beheben" Click="FixLoop_Click" Padding="6,0" Margin="4,0,0,0"
-                                                    ToolTip="Loop-Überblendung setzen (30 ms, bei erneutem Klick verdoppelt); WAV bleibt unverändert">
-                                                <Button.Style>
-                                                    <Style TargetType="Button">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding LoopFixable}" Value="True">
-                                                                <Setter Property="Visibility" Value="Visible" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Button.Style>
-                                            </Button>
-                                            <TextBlock Text="{Binding LoopStatus}" ToolTip="{Binding LoopStatus}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
-                                                <TextBlock.Style>
-                                                    <Style TargetType="TextBlock">
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding LoopWarning}" Value="True">
-                                                                <Setter Property="Foreground" Value="DarkOrange" />
-                                                                <Setter Property="FontWeight" Value="Bold" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </TextBlock.Style>
-                                            </TextBlock>
+                                            <DockPanel LastChildFill="False">
+                                                <Border x:Name="Pill" DockPanel.Dock="Left" CornerRadius="11" Padding="8,3,10,3" Background="{StaticResource NeutralBg}"
+                                                        ToolTip="{Binding LoopStatus}">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock x:Name="PillIcon" Text="&#xE9CE;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,6,0"
+                                                                   Foreground="{StaticResource TextSecondary}" />
+                                                        <TextBlock x:Name="PillText" Text="{Binding LoopSummary}" FontSize="12" FontWeight="SemiBold"
+                                                                   Foreground="{StaticResource TextSecondary}" />
+                                                    </StackPanel>
+                                                </Border>
+                                                <Button x:Name="FixButton" DockPanel.Dock="Left" Style="{StaticResource SoftAccentButton}" Content="Beheben"
+                                                        Click="FixLoop_Click" Margin="6,0,0,0" Visibility="Collapsed"
+                                                        ToolTip="Loop-Überblendung setzen (30 ms, bei erneutem Klick verdoppelt); WAV bleibt unverändert" />
                                             </DockPanel>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding LoopState}" Value="{x:Static local:LoopState.Ok}">
+                                                    <Setter TargetName="Pill" Property="Background" Value="{StaticResource SuccessBg}" />
+                                                    <Setter TargetName="PillIcon" Property="Text" Value="&#xE73E;" />
+                                                    <Setter TargetName="PillIcon" Property="Foreground" Value="{StaticResource SuccessFg}" />
+                                                    <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource SuccessFg}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding LoopState}" Value="{x:Static local:LoopState.Warning}">
+                                                    <Setter TargetName="Pill" Property="Background" Value="{StaticResource WarningBg}" />
+                                                    <Setter TargetName="PillIcon" Property="Text" Value="&#xE7BA;" />
+                                                    <Setter TargetName="PillIcon" Property="Foreground" Value="{StaticResource WarningFg}" />
+                                                    <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource WarningFg}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding LoopState}" Value="{x:Static local:LoopState.Error}">
+                                                    <Setter TargetName="Pill" Property="Background" Value="{StaticResource DangerBg}" />
+                                                    <Setter TargetName="PillIcon" Property="Text" Value="&#xEA39;" />
+                                                    <Setter TargetName="PillIcon" Property="Foreground" Value="{StaticResource DangerFg}" />
+                                                    <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource DangerFg}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding LoopState}" Value="{x:Static local:LoopState.Checking}">
+                                                    <Setter TargetName="PillIcon" Property="Text" Value="&#xE895;" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding LoopState}" Value="{x:Static local:LoopState.None}">
+                                                    <Setter TargetName="PillIcon" Property="Text" Value="&#xE8D8;" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding LoopFixable}" Value="True">
+                                                    <Setter TargetName="FixButton" Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="Datei" Binding="{Binding File}" IsReadOnly="True" Width="*" />
+                                <DataGridTextColumn Header="Datei" Binding="{Binding File}" IsReadOnly="True" Width="*" MinWidth="70">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{StaticResource TextSecondary}" />
+                                            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                            <Setter Property="ToolTip" Value="{Binding File}" />
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
                             </DataGrid.Columns>
                         </DataGrid>
-                    </DockPanel>
-                </GroupBox>
-            </Grid>
 
-            <GridSplitter Grid.Row="2" HorizontalAlignment="Stretch" />
-
-            <GroupBox Header="Log" Grid.Row="3" Padding="2">
-                <TextBox x:Name="LogBox" IsReadOnly="True" FontFamily="Consolas" VerticalScrollBarVisibility="Auto"
-                         HorizontalScrollBarVisibility="Auto" TextWrapping="NoWrap" />
-            </GroupBox>
+                        <!-- empty state -->
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Margin="0,30,0,0">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ElementName=SoundGrid, Path=HasItems}" Value="False">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <TextBlock Text="&#xE896;" Style="{StaticResource Icon}" FontSize="32" Foreground="{StaticResource TextTertiary}" HorizontalAlignment="Center" />
+                            <TextBlock Text="Noch keine Töne in dieser Gruppe" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,10,0,2" />
+                            <TextBlock Text="WAV-Dateien hierher ziehen oder „WAV hinzufügen“ wählen" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
+                </DockPanel>
+            </Border>
         </Grid>
-    </DockPanel>
+
+        <GridSplitter Grid.Row="3" HorizontalAlignment="Stretch" />
+
+        <!-- ===== log ===== -->
+        <Border Grid.Row="4" Style="{StaticResource Card}" Padding="0,10,0,0">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="16,0,10,6">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Click="ClearLog_Click" Padding="8,3" MinHeight="26" ToolTip="Protokoll leeren">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE894;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,6,0" />
+                            <TextBlock Text="Leeren" FontSize="12" />
+                        </StackPanel>
+                    </Button>
+                    <TextBlock Text="Protokoll" Style="{StaticResource SectionTitle}" FontSize="13" />
+                </DockPanel>
+                <Border Background="{StaticResource SubtleBg}" BorderBrush="{StaticResource Divider}" BorderThickness="0,1,0,0" CornerRadius="0,0,10,10">
+                    <TextBox x:Name="LogBox" IsReadOnly="True" FontFamily="{StaticResource MonoFont}" FontSize="12"
+                             Background="Transparent" BorderThickness="0" Padding="12,8" VerticalContentAlignment="Top"
+                             Foreground="{StaticResource TextSecondary}"
+                             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextWrapping="NoWrap" />
+                </Border>
+            </DockPanel>
+        </Border>
+
+        <!-- ===== status ===== -->
+        <DockPanel Grid.Row="5" Margin="2,8,2,8">
+            <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="{StaticResource SuccessFg}" Margin="0,0,8,0" VerticalAlignment="Center" />
+            <TextBlock x:Name="StatusText" Text="Bereit" Style="{StaticResource Caption}" />
+        </DockPanel>
+    </Grid>
 </Window>

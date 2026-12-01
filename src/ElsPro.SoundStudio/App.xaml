@@ -4,6 +4,6 @@
              xmlns:local="clr-namespace:ElsPro.SoundStudio"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
-         
+        <ResourceDictionary Source="Theme.xaml" />
     </Application.Resources>
 </Application>

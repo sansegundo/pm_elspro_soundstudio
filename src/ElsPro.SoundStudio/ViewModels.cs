@@ -31,7 +31,7 @@ public sealed class GroupRow : Observable
         {
             Model.Sounds.Clear();
             Model.Sounds.AddRange(Sounds.Select(r => r.Model));
-            Raise(nameof(Display));
+            RaiseDisplay();
         };
     }
 
@@ -41,23 +41,36 @@ public sealed class GroupRow : Observable
     public string Id
     {
         get => Model.Id;
-        set { Model.Id = value; Raise(); Raise(nameof(Display)); }
+        set { Model.Id = value; Raise(); RaiseDisplay(); }
     }
 
     public string Label
     {
         get => Model.Label;
-        set { Model.Label = value; Raise(); Raise(nameof(Display)); }
+        set { Model.Label = value; Raise(); RaiseDisplay(); }
     }
 
-    public string Display => $"{(string.IsNullOrWhiteSpace(Label) ? Id : Label)}  ({Id}, {Sounds.Count} Töne)";
+    public string Display => $"{Title}  ({Id}, {Sounds.Count} Töne)";
+    public string Title => string.IsNullOrWhiteSpace(Label) ? Id : Label;
+    public string Subtitle => $"{Id} · {Sounds.Count} {(Sounds.Count == 1 ? "Ton" : "Töne")}";
+
+    private void RaiseDisplay()
+    {
+        Raise(nameof(Display));
+        Raise(nameof(Title));
+        Raise(nameof(Subtitle));
+    }
 }
+
+/// <summary>Result of the loop check, drives the coloured status pill.</summary>
+public enum LoopState { None, Checking, Ok, Warning, Error }
 
 /// <summary>Wraps a <see cref="SoundEntry"/> plus the result of the loop check.</summary>
 public sealed class SoundRow : Observable
 {
     private string _loopStatus = "";
-    private bool _loopWarning;
+    private string _loopSummary = "";
+    private LoopState _loopState;
     private bool _loopFixable;
 
     public SoundRow(SoundEntry model) => Model = model;
@@ -86,11 +99,30 @@ public sealed class SoundRow : Observable
     }
 
     public string LoopStatus { get => _loopStatus; set => SetField(ref _loopStatus, value); }
-    public bool LoopWarning { get => _loopWarning; set => SetField(ref _loopWarning, value); }
+
+    /// <summary>Short text for the status pill; <see cref="LoopStatus"/> holds the full message (tooltip).</summary>
+    public string LoopSummary { get => _loopSummary; set => SetField(ref _loopSummary, value); }
+    public LoopState LoopState { get => _loopState; set => SetField(ref _loopState, value); }
 
     /// <summary>The loop check found a click that a (longer) cross-fade can remove.</summary>
     public bool LoopFixable { get => _loopFixable; set => SetField(ref _loopFixable, value); }
 
     /// <summary>Raised when settings change that influence the loop check.</summary>
     public event Action<SoundRow>? LoopChanged;
+}
+
+/// <summary>German display names for <see cref="SoundKind"/> (the project file keeps the enum names).</summary>
+public sealed class KindLabelConverter : System.Windows.Data.IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) => value switch
+    {
+        SoundKind.Siren => "Sirene",
+        SoundKind.Horn => "Horn",
+        SoundKind.Rumbler => "Rumbler",
+        SoundKind.Other => "Sonstiges",
+        _ => value?.ToString() ?? "",
+    };
+
+    public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>
+        System.Windows.DependencyProperty.UnsetValue;
 }

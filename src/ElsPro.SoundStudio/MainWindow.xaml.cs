@@ -4,7 +4,10 @@ using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Runtime.InteropServices;
 using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
 using ElsPro.Audio.Build;
 using Microsoft.Win32;
 
@@ -71,7 +74,7 @@ public partial class MainWindow : Window
         row.LoopChanged += CheckLoop;
         row.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is not (nameof(SoundRow.LoopStatus) or nameof(SoundRow.LoopWarning) or nameof(SoundRow.LoopFixable))) MarkDirty();
+            if (e.PropertyName is not (nameof(SoundRow.LoopStatus) or nameof(SoundRow.LoopSummary) or nameof(SoundRow.LoopState) or nameof(SoundRow.LoopFixable))) MarkDirty();
         };
     }
 
@@ -110,6 +113,8 @@ public partial class MainWindow : Window
     {
         string name = _project.FilePath != null ? Path.GetFileName(_project.FilePath) : "Unbenannt";
         Title = $"ELSPro Sound Studio – {name}{(_dirty ? " *" : "")}";
+        ProjectNameText.Text = (_dirty ? "● Ungespeichert  ·  " : "") + (_project.FilePath ?? name);
+        ProjectNameText.ToolTip = _project.FilePath;
     }
 
     private bool ConfirmDiscard()
@@ -175,7 +180,6 @@ public partial class MainWindow : Window
 
     private void Save_Executed(object sender, ExecutedRoutedEventArgs e) => Save(false);
     private void SaveAs_Executed(object sender, ExecutedRoutedEventArgs e) => Save(true);
-    private void Exit_Click(object sender, RoutedEventArgs e) => Close();
 
     private void Window_Closing(object? sender, CancelEventArgs e)
     {
@@ -327,8 +331,8 @@ public partial class MainWindow : Window
     {
         if (!row.Loop)
         {
-            row.LoopStatus = "keine Schleife";
-            row.LoopWarning = false;
+            row.LoopStatus = row.LoopSummary = "Keine Schleife";
+            row.LoopState = LoopState.None;
             row.LoopFixable = false;
             return;
         }
@@ -336,7 +340,8 @@ public partial class MainWindow : Window
         int rate = _project.SampleRate;
         double gain = row.VolumeDb;
         int fade = row.LoopCrossfadeMs;
-        row.LoopStatus = "prüfe …";
+        row.LoopStatus = row.LoopSummary = "Prüfe …";
+        row.LoopState = LoopState.Checking;
         row.LoopFixable = false;
         Task.Run(() =>
         {
@@ -344,19 +349,21 @@ public partial class MainWindow : Window
             {
                 var lc = LoopAnalyzer.Analyze(PrepareSamples(path, rate, gain, true, fade));
                 string suffix = fade > 0 ? $" · überblendet {fade} ms" : "";
-                return (Warn: lc.Clicks, Fixable: lc.Clicks && fade < LoopFixer.MaxFadeMs, Text: (lc.Clicks ? "⚠ " : "✓ ") + lc.Message + suffix);
+                string summary = (lc.Clicks ? "Klickt" : "Sauber") + (fade > 0 ? $" · {fade} ms" : "");
+                return (State: lc.Clicks ? LoopState.Warning : LoopState.Ok, Fixable: lc.Clicks && fade < LoopFixer.MaxFadeMs, Summary: summary, Text: lc.Message + suffix);
             }
             catch (Exception ex)
             {
-                return (Warn: true, Fixable: false, Text: "Fehler: " + ex.Message);
+                return (State: LoopState.Error, Fixable: false, Summary: "Fehler", Text: "Fehler: " + ex.Message);
             }
         }).ContinueWith(t =>
         {
             // a newer check may have started meanwhile (settings changed); only the latest result counts
             if (row.LoopCrossfadeMs != fade || row.VolumeDb != gain || !row.Loop) return;
-            row.LoopWarning = t.Result.Warn;
+            row.LoopState = t.Result.State;
             row.LoopFixable = t.Result.Fixable;
             row.LoopStatus = t.Result.Text;
+            row.LoopSummary = t.Result.Summary;
         }, TaskScheduler.FromCurrentSynchronizationContext());
     }
 
@@ -380,7 +387,7 @@ public partial class MainWindow : Window
             var samples = await Task.Run(() => PrepareSamples(path, rate, gain, loop, fade));
             _player.Play(samples, rate, loop);
             string fadeInfo = loop && fade > 0 ? $", überblendet {fade} ms" : "";
-            StatusText.Text = $"Vorschau: {row.Id} ({samples.Length / (double)rate:0.00} s{(loop ? ", Schleife" : "")}{fadeInfo})";
+            SetStatus($"Vorschau: {row.Id} ({samples.Length / (double)rate:0.00} s{(loop ? ", Schleife" : "")}{fadeInfo})", StatusKind.Busy);
         }
         catch (Exception ex)
         {
@@ -391,7 +398,7 @@ public partial class MainWindow : Window
     private void Stop_Click(object sender, RoutedEventArgs e)
     {
         _player.Stop();
-        StatusText.Text = "Bereit";
+        SetStatus("Bereit", StatusKind.Ready);
     }
 
     // ---------- build ----------
@@ -416,25 +423,25 @@ public partial class MainWindow : Window
 
         string output = string.IsNullOrWhiteSpace(OutputBox.Text) ? Path.Combine(_project.BaseDirectory, "build") : OutputBox.Text.Trim();
         _building = true;
-        StatusText.Text = "Build läuft …";
+        SetStatus("Build läuft …", StatusKind.Busy);
         Log("---- Build ----");
         try
         {
             var builder = new PackBuilder(msg => Dispatcher.BeginInvoke(() => Log(msg)));
             var project = _project;
             var result = await Task.Run(() => builder.Build(project, output));
-            StatusText.Text = $"Build fertig: {result.OutputDirectory} ({result.Warnings.Count} Warnung(en))";
+            SetStatus($"Build fertig: {result.OutputDirectory} ({result.Warnings.Count} Warnung(en))", StatusKind.Ready);
         }
         catch (BuildException ex)
         {
             Log("Build fehlgeschlagen:");
             foreach (var err in ex.Errors) Log("  - " + err);
-            StatusText.Text = "Build fehlgeschlagen";
+            SetStatus("Build fehlgeschlagen", StatusKind.Error);
         }
         catch (Exception ex)
         {
             Log("Build fehlgeschlagen: " + ex.Message);
-            StatusText.Text = "Build fehlgeschlagen";
+            SetStatus("Build fehlgeschlagen", StatusKind.Error);
         }
         finally
         {
@@ -443,6 +450,32 @@ public partial class MainWindow : Window
     }
 
     // ---------- helpers ----------
+
+    private enum StatusKind { Ready, Busy, Error }
+
+    private void SetStatus(string text, StatusKind kind)
+    {
+        StatusText.Text = text;
+        StatusDot.Fill = (Brush)FindResource(kind switch
+        {
+            StatusKind.Busy => "Accent",
+            StatusKind.Error => "DangerFg",
+            _ => "SuccessFg",
+        });
+    }
+
+    private void ClearLog_Click(object sender, RoutedEventArgs e) => LogBox.Clear();
+
+    /// <summary>Colours the Windows 11 title bar like the window background (ignored on older Windows).</summary>
+    private void Window_SourceInitialized(object? sender, EventArgs e)
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        int caption = 0x00F6F4F3; // COLORREF (BGR) of #F3F4F6
+        _ = DwmSetWindowAttribute(hwnd, 35 /* DWMWA_CAPTION_COLOR */, ref caption, sizeof(int));
+    }
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
     private void Log(string msg)
     {
