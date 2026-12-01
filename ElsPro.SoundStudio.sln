@@ -1,0 +1,64 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{1B92E1BC-42D5-4F08-B11C-296A2E9F4438}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ElsPro.Audio.Build", "src\ElsPro.Audio.Build\ElsPro.Audio.Build.csproj", "{BC31E70A-6C79-4F13-91CA-F0AC613FE2A1}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ElsPro.Audio.Formats", "src\ElsPro.Audio.Formats\ElsPro.Audio.Formats.csproj", "{2A3B2ACD-7CFB-4BF0-8D57-2AC9B01554AD}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ElsPro.SoundStudio.Cli", "src\ElsPro.SoundStudio.Cli\ElsPro.SoundStudio.Cli.csproj", "{5A907A9B-D387-47E0-BC0B-5547D1E18271}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ElsPro.SoundStudio", "src\ElsPro.SoundStudio\ElsPro.SoundStudio.csproj", "{3BBB6741-DA07-4C5F-9351-54C8AFC70BC5}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0C455E42-41FE-458F-BB05-FAC3D6871992}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ElsPro.Audio.Build.Tests", "tests\ElsPro.Audio.Build.Tests\ElsPro.Audio.Build.Tests.csproj", "{552AED5D-EBFC-4BDF-84C9-DBC4D390F344}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ElsPro.Audio.Formats.Tests", "tests\ElsPro.Audio.Formats.Tests\ElsPro.Audio.Formats.Tests.csproj", "{DBC398FF-960D-47D3-A1CC-CD905212D920}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{BC31E70A-6C79-4F13-91CA-F0AC613FE2A1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BC31E70A-6C79-4F13-91CA-F0AC613FE2A1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BC31E70A-6C79-4F13-91CA-F0AC613FE2A1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BC31E70A-6C79-4F13-91CA-F0AC613FE2A1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2A3B2ACD-7CFB-4BF0-8D57-2AC9B01554AD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2A3B2ACD-7CFB-4BF0-8D57-2AC9B01554AD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2A3B2ACD-7CFB-4BF0-8D57-2AC9B01554AD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2A3B2ACD-7CFB-4BF0-8D57-2AC9B01554AD}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5A907A9B-D387-47E0-BC0B-5547D1E18271}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5A907A9B-D387-47E0-BC0B-5547D1E18271}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5A907A9B-D387-47E0-BC0B-5547D1E18271}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5A907A9B-D387-47E0-BC0B-5547D1E18271}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3BBB6741-DA07-4C5F-9351-54C8AFC70BC5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3BBB6741-DA07-4C5F-9351-54C8AFC70BC5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3BBB6741-DA07-4C5F-9351-54C8AFC70BC5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3BBB6741-DA07-4C5F-9351-54C8AFC70BC5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{552AED5D-EBFC-4BDF-84C9-DBC4D390F344}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{552AED5D-EBFC-4BDF-84C9-DBC4D390F344}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{552AED5D-EBFC-4BDF-84C9-DBC4D390F344}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{552AED5D-EBFC-4BDF-84C9-DBC4D390F344}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DBC398FF-960D-47D3-A1CC-CD905212D920}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DBC398FF-960D-47D3-A1CC-CD905212D920}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DBC398FF-960D-47D3-A1CC-CD905212D920}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DBC398FF-960D-47D3-A1CC-CD905212D920}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{BC31E70A-6C79-4F13-91CA-F0AC613FE2A1} = {1B92E1BC-42D5-4F08-B11C-296A2E9F4438}
+		{2A3B2ACD-7CFB-4BF0-8D57-2AC9B01554AD} = {1B92E1BC-42D5-4F08-B11C-296A2E9F4438}
+		{5A907A9B-D387-47E0-BC0B-5547D1E18271} = {1B92E1BC-42D5-4F08-B11C-296A2E9F4438}
+		{3BBB6741-DA07-4C5F-9351-54C8AFC70BC5} = {1B92E1BC-42D5-4F08-B11C-296A2E9F4438}
+		{552AED5D-EBFC-4BDF-84C9-DBC4D390F344} = {0C455E42-41FE-458F-BB05-FAC3D6871992}
+		{DBC398FF-960D-47D3-A1CC-CD905212D920} = {0C455E42-41FE-458F-BB05-FAC3D6871992}
+	EndGlobalSection
+EndGlobal
