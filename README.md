@@ -83,6 +83,15 @@ Namen pro Ton (Präfix `p`, Gruppe `g`, Ton-ID `id`):
 | DirectionalSound / SimpleSound | `p_g_id_d` / `p_g_id_s` |
 | Wave im AWC | `id` |
 
+> **Hinweis Präfix:** Ohne `prefix` wird der Präfix aus dem Pack-Namen abgeleitet (`pm_` und `_sounds`
+> entfallen). Dadurch ergeben verschiedene Packs denselben Präfix, z. B. `pm_elspro_sounds_de` und
+> `elspro_sounds_de` → beide `elspro_de`. Werden solche Packs gleichzeitig geladen, kollidieren SoundSets und
+> ScriptNames. Für jedes Pack, das neben anderen läuft, einen eindeutigen `prefix` setzen. Der Builder gibt
+> den verwendeten Präfix im Log aus.
+
+Container-Namen (`<gruppe>`, `<gruppe>_2`, …) müssen über alle Gruppen eindeutig sein. Eine Gruppe
+`polizei_2` neben einer aufgeteilten Gruppe `polizei` bricht den Build mit einer Fehlermeldung ab.
+
 ## Projektdatei `pack.elsproj`
 
 JSON, Pfade relativ zur Projektdatei (mit `/`):

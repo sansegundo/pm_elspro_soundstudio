@@ -63,6 +63,7 @@ public sealed class PackBuilder
         foreach (var old in Directory.GetFiles(awcDir, "*.awc")) File.Delete(old);
 
         _log($"Pack {pack}: {project.Groups.Count} Gruppe(n), {project.Groups.Sum(g => g.Sounds.Count)} Ton/Töne, {project.SampleRate} Hz, max. {project.MaxContainerBytes:N0} Bytes pro AWC");
+        _log($"Info: Präfix für SoundSets/ScriptNames: '{prefix}'" + (string.IsNullOrWhiteSpace(project.Prefix) ? " (aus Pack-Name abgeleitet; muss über alle geladenen Packs eindeutig sein)" : ""));
 
         var rel = new RelFile { Version = RelVersion };
         var names = new Dictionary<uint, string>();
@@ -71,6 +72,7 @@ public sealed class PackBuilder
         var banks = new List<string>();
         var sizes = new Dictionary<string, long>();
         uint category = Joaat.Hash(project.Category);
+        var containerOwners = new Dictionary<string, string>(); // container name → group id
 
         foreach (var group in project.Groups)
         {
@@ -122,8 +124,19 @@ public sealed class PackBuilder
                     Warn($"Ton '{w.Entry.Id}' ist allein größer als die Containergrenze ({current.ComputeSize():N0} Bytes) und bekommt einen eigenen Container.");
             }
 
+            // container names must be unique over all groups (same AWC file, bank and container hash otherwise)
+            foreach (var (cname, _, _) in containers)
+                if (!containerOwners.TryAdd(cname, group.Id))
+                    throw new BuildException(new[] { $"Container-Name '{cname}' entsteht doppelt (Gruppe '{containerOwners[cname]}' und Gruppe '{group.Id}'): " +
+                        $"eine aufgeteilte Gruppe kollidiert mit einer Gruppe gleichen Namens. Bitte eine der Gruppen umbenennen." });
+
             foreach (var (cname, awc, idx) in containers)
             {
+                var dupWave = awc.Streams.GroupBy(st => st.Id).FirstOrDefault(g => g.Count() > 1);
+                if (dupWave != null)
+                    throw new BuildException(new[] { $"Wave-ID-Kollision im Container '{cname}': Töne " +
+                        string.Join(", ", idx.Where(i => (Joaat.WaveId(waves[i].Entry.Id) & 0x1FFFFFFF) == dupWave.Key).Select(i => $"'{waves[i].Entry.Id}'")) +
+                        " haben dieselbe 29-Bit-Wave-ID. Bitte einen Ton umbenennen." });
                 var bytes = awc.Write();
                 var file = Path.Combine(awcDir, cname + ".awc");
                 File.WriteAllBytes(file, bytes);
@@ -152,6 +165,12 @@ public sealed class PackBuilder
                         s.Kind.ToString().ToLowerInvariant(), s.Loop, cname, s.Id, samples.Length, lc));
                 }
             }
+
+            var dupScript = set.Entries.GroupBy(e => e.ScriptNameHash).FirstOrDefault(g => g.Count() > 1);
+            if (dupScript != null)
+                throw new BuildException(new[] { $"Hash-Kollision der ScriptNames im SoundSet '{setName}': " +
+                    string.Join(", ", built.Where(b => b.SoundSet == setName && Joaat.Hash(b.ScriptName) == dupScript.Key).Select(b => $"'{b.ScriptName}'")) +
+                    ". Bitte einen Ton umbenennen." });
 
             // sorted by script name hash (works for linear and binary lookup)
             var sorted = set.Entries.OrderBy(e => e.ScriptNameHash).ToList();
@@ -233,7 +252,7 @@ public sealed class PackBuilder
         sb.Append("  sounds = {\n");
         foreach (var s in sounds)
         {
-            string key = System.Text.RegularExpressions.Regex.IsMatch(s.Id, "^[a-z_][a-z0-9_]*$") ? s.Id : $"[{Lua(s.Id)}]";
+            string key = System.Text.RegularExpressions.Regex.IsMatch(s.Id, "^[a-z_][a-z0-9_]*$") && !Naming.IsLuaKeyword(s.Id) ? s.Id : $"[{Lua(s.Id)}]";
             sb.Append($"    {key} = {{\n");
             sb.Append($"      label = {Lua(s.Label)},\n");
             sb.Append($"      bank = {Lua(s.Bank)},\n");
@@ -260,9 +279,9 @@ public sealed class PackBuilder
                 case '\'': sb.Append("\\'"); break;
                 case '\n': sb.Append("\\n"); break;
                 case '\r': sb.Append("\\r"); break;
-                case '\0': sb.Append("\\0"); break;
                 default:
-                    if (c < 0x20) sb.Append('\\').Append(((int)c).ToString(CultureInfo.InvariantCulture));
+                    // always three digits: "\9" followed by a digit would otherwise be read as a different escape
+                    if (c < 0x20) sb.Append('\\').Append(((int)c).ToString("D3", CultureInfo.InvariantCulture));
                     else sb.Append(c);
                     break;
             }

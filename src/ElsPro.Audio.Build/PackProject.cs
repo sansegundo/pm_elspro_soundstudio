@@ -140,6 +140,15 @@ public static class Naming
 
     public static bool IsValidId(string? s) => !string.IsNullOrEmpty(s) && IdRegex.IsMatch(s) && s.Length <= 48;
 
+    /// <summary>The 22 reserved words of Lua 5.4; they cannot be used as bare table keys.</summary>
+    public static readonly IReadOnlySet<string> LuaKeywords = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "and", "break", "do", "else", "elseif", "end", "false", "for", "function", "goto", "if",
+        "in", "local", "nil", "not", "or", "repeat", "return", "then", "true", "until", "while",
+    };
+
+    public static bool IsLuaKeyword(string s) => LuaKeywords.Contains(s);
+
     /// <summary>Turns any text (e.g. a file name) into a valid ID.</summary>
     public static string Sanitize(string text)
     {

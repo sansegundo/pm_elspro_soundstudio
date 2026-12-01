@@ -267,6 +267,81 @@ public sealed class PackBuildTests : IDisposable
         Assert.Equal("elspro_de", Naming.DerivePrefix("pm_elspro_sounds_de"));
     }
 
+    [Fact]
+    public void Lua_KeywordIdsAreWrittenInBracketForm()
+    {
+        Assert.Equal(22, Naming.LuaKeywords.Count);
+        Assert.Contains("goto", Naming.LuaKeywords);
+        var sounds = Naming.LuaKeywords.Append("test_wail").Append("2tone")
+            .Select(id => new BuiltSound(id, id, "B", "set", "name", "siren", true, "c", id, 1, null)).ToList();
+        var lua = PackBuilder.ElsproSoundsLua("p", new[] { "B" }, sounds);
+        foreach (var kw in Naming.LuaKeywords)
+        {
+            Assert.Contains($"    ['{kw}'] = {{\n", lua);
+            Assert.DoesNotMatch($@"(?m)^\s*{kw} = \{{", lua);
+        }
+        Assert.Contains("    test_wail = {\n", lua);
+        Assert.Contains("    ['2tone'] = {\n", lua);
+    }
+
+    [Fact]
+    public void Lua_ControlCharactersUseThreeDigitEscapes()
+    {
+        Assert.Equal(@"'a\0091'", PackBuilder.Lua("a\t1"));
+        Assert.Equal(@"'\0002'", PackBuilder.Lua("\0" + "2"));
+        Assert.Equal(@"'\0277'", PackBuilder.Lua("\u001b7"));
+        Assert.Equal(@"'x\ny\\'", PackBuilder.Lua("x\ny\\"));
+    }
+
+    [Fact]
+    public void Builder_RejectsContainerNameCollisionOfSplitGroup()
+    {
+        var p = CreateProject(maxContainerBytes: 100 * 1024);
+        p.Groups[1].Id = "polizei_2"; // polizei overflows into polizei_2
+        var ex = Assert.Throws<BuildException>(() => new PackBuilder().Build(p, Path.Combine(_dir, "out")));
+        Assert.Contains(ex.Errors, e => e.Contains("polizei_2") && e.Contains("doppelt"));
+    }
+
+    [Fact]
+    public void Builder_RejectsWaveIdCollisionInsideContainer()
+    {
+        var p = CreateProject();
+        var (a, b) = FindCollision(id => Joaat.WaveId(id) & 0x1FFFFFFF);
+        p.Groups[0].Sounds = new List<SoundEntry>
+        {
+            new() { Id = a, File = "wav/yelp.wav" },
+            new() { Id = b, File = "wav/yelp.wav" },
+        };
+        var ex = Assert.Throws<BuildException>(() => new PackBuilder().Build(p, Path.Combine(_dir, "out")));
+        Assert.Contains(ex.Errors, e => e.Contains("Wave-ID") && e.Contains(a) && e.Contains(b));
+    }
+
+    [Fact]
+    public void Builder_RejectsScriptNameHashCollisionInsideSoundSet()
+    {
+        var p = CreateProject();
+        var (a, b) = FindCollision(id => Joaat.Hash($"elspro_test_polizei_{id}"));
+        p.Groups[0].Sounds = new List<SoundEntry>
+        {
+            new() { Id = a, File = "wav/yelp.wav" },
+            new() { Id = b, File = "wav/yelp.wav" },
+        };
+        var ex = Assert.Throws<BuildException>(() => new PackBuilder().Build(p, Path.Combine(_dir, "out")));
+        Assert.Contains(ex.Errors, e => e.Contains("ScriptNames") && e.Contains(a) && e.Contains(b));
+    }
+
+    /// <summary>Brute-forces two valid IDs with the same key (birthday search).</summary>
+    private static (string, string) FindCollision(Func<string, uint> key)
+    {
+        var seen = new Dictionary<uint, string>();
+        for (int i = 0; ; i++)
+        {
+            var id = "w" + i.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (seen.TryGetValue(key(id), out var other)) return (other, id);
+            seen[key(id)] = id;
+        }
+    }
+
     private static string Unquote(string s) => s.Trim('\'');
 
     /// <summary>Minimal parser for the generated sounds table (one field per line).</summary>
