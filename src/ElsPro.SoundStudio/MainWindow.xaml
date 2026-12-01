@@ -1,12 +1,169 @@
 ﻿<Window x:Class="ElsPro.SoundStudio.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:ElsPro.SoundStudio"
-        mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        xmlns:sys="clr-namespace:System;assembly=mscorlib"
+        xmlns:build="clr-namespace:ElsPro.Audio.Build;assembly=ElsPro.Audio.Build"
+        Title="ELSPro Sound Studio" Height="760" Width="1240" MinWidth="900" MinHeight="560"
+        Closing="Window_Closing">
+    <Window.Resources>
+        <ObjectDataProvider x:Key="Kinds" MethodName="GetValues" ObjectType="{x:Type sys:Enum}">
+            <ObjectDataProvider.MethodParameters>
+                <x:Type TypeName="build:SoundKind" />
+            </ObjectDataProvider.MethodParameters>
+        </ObjectDataProvider>
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="10,3" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+        </Style>
+    </Window.Resources>
+    <Window.CommandBindings>
+        <CommandBinding Command="ApplicationCommands.New" Executed="New_Executed" />
+        <CommandBinding Command="ApplicationCommands.Open" Executed="Open_Executed" />
+        <CommandBinding Command="ApplicationCommands.Save" Executed="Save_Executed" />
+        <CommandBinding Command="ApplicationCommands.SaveAs" Executed="SaveAs_Executed" />
+    </Window.CommandBindings>
+    <DockPanel>
+        <Menu DockPanel.Dock="Top">
+            <MenuItem Header="_Datei">
+                <MenuItem Header="_Neues Pack" Command="ApplicationCommands.New" />
+                <MenuItem Header="Ö_ffnen …" Command="ApplicationCommands.Open" />
+                <MenuItem Header="_Speichern" Command="ApplicationCommands.Save" />
+                <MenuItem Header="Speichern _unter …" Command="ApplicationCommands.SaveAs" />
+                <Separator />
+                <MenuItem Header="_Beenden" Click="Exit_Click" />
+            </MenuItem>
+            <MenuItem Header="_Build" Click="Build_Click" />
+        </Menu>
 
-    </Grid>
+        <StatusBar DockPanel.Dock="Bottom">
+            <TextBlock x:Name="StatusText" Text="Bereit" />
+        </StatusBar>
+
+        <Grid Margin="8">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="5" />
+                <RowDefinition Height="170" />
+            </Grid.RowDefinitions>
+
+            <!-- pack settings -->
+            <GroupBox Header="Pack" Grid.Row="0" Padding="6">
+                <WrapPanel>
+                    <TextBlock Text="Resource-Name" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBox x:Name="PackBox" Width="190" Margin="0,0,14,0" TextChanged="Settings_Changed"
+                             ToolTip="Name der FiveM-Resource, nur a-z, 0-9 und _ (z. B. pm_elspro_sounds_de)" />
+                    <TextBlock Text="Präfix" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBox x:Name="PrefixBox" Width="110" Margin="0,0,14,0" TextChanged="Settings_Changed"
+                             ToolTip="Präfix für SoundSet und ScriptNames; leer = aus Resource-Name abgeleitet" />
+                    <TextBlock Text="Samplerate" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <ComboBox x:Name="RateBox" Width="80" Margin="0,0,14,0" IsEditable="True" SelectionChanged="Settings_Changed"
+                              LostFocus="Settings_Changed">
+                        <sys:String>22050</sys:String>
+                        <sys:String>32000</sys:String>
+                        <sys:String>44100</sys:String>
+                        <sys:String>48000</sys:String>
+                    </ComboBox>
+                    <TextBlock Text="max. AWC (KiB)" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBox x:Name="MaxSizeBox" Width="70" Margin="0,0,14,0" TextChanged="Settings_Changed"
+                             ToolTip="Obergrenze pro AWC-Container; größere Gruppen werden aufgeteilt. Der echte Grenzwert ist noch offen." />
+                    <TextBlock Text="Ausgabe" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBox x:Name="OutputBox" Width="230" Margin="0,0,4,0"
+                             ToolTip="Ordner, in dem &lt;pack&gt;/ erzeugt wird; leer = 'build' neben der Projektdatei" />
+                    <Button Content="…" Click="ChooseOutput_Click" Padding="6,1" />
+                </WrapPanel>
+            </GroupBox>
+
+            <Grid Grid.Row="1" Margin="0,6,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="270" />
+                    <ColumnDefinition Width="5" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- groups -->
+                <GroupBox Header="Gruppen (je Gruppe ein AWC-Container)" Grid.Column="0" Padding="4">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+                            <Grid Margin="0,0,0,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="50" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="ID" VerticalAlignment="Center" />
+                                <TextBox Grid.Column="1" Text="{Binding ElementName=GroupList, Path=SelectedItem.Id, UpdateSourceTrigger=PropertyChanged}" />
+                            </Grid>
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="50" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Name" VerticalAlignment="Center" />
+                                <TextBox Grid.Column="1" Text="{Binding ElementName=GroupList, Path=SelectedItem.Label, UpdateSourceTrigger=PropertyChanged}" />
+                            </Grid>
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="Gruppe +" Click="AddGroup_Click" />
+                                <Button Content="Entfernen" Click="RemoveGroup_Click" />
+                            </StackPanel>
+                        </StackPanel>
+                        <ListBox x:Name="GroupList" DisplayMemberPath="Display" SelectionChanged="GroupList_SelectionChanged" />
+                    </DockPanel>
+                </GroupBox>
+
+                <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" />
+
+                <!-- sounds -->
+                <GroupBox Header="Töne – WAV-Dateien hierher ziehen" Grid.Column="2" Padding="4">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,6,0,0">
+                            <Button Content="WAV hinzufügen …" Click="AddWav_Click" />
+                            <Button Content="Entfernen" Click="RemoveSound_Click" />
+                            <Button Content="▶ Vorschau" Click="Play_Click" ToolTip="Spielt den Ton so, wie er gebaut wird (Mono, Samplerate, Lautstärke, ggf. als Schleife)" />
+                            <Button Content="■ Stopp" Click="Stop_Click" />
+                            <Button Content="Loops prüfen" Click="CheckLoops_Click" />
+                            <Button Content="Build" Click="Build_Click" FontWeight="Bold" Margin="20,0,0,0" />
+                        </StackPanel>
+                        <DataGrid x:Name="SoundGrid" AutoGenerateColumns="False" CanUserAddRows="False" AllowDrop="True"
+                                  Drop="SoundGrid_Drop" DragOver="SoundGrid_DragOver" SelectionMode="Extended"
+                                  HeadersVisibility="Column" MouseDoubleClick="SoundGrid_MouseDoubleClick">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="ID" Binding="{Binding Id, UpdateSourceTrigger=LostFocus}" Width="130" />
+                                <DataGridTextColumn Header="Anzeigename" Binding="{Binding Label}" Width="150" />
+                                <DataGridComboBoxColumn Header="Art" ItemsSource="{Binding Source={StaticResource Kinds}}" SelectedItemBinding="{Binding Kind}" Width="80" />
+                                <DataGridCheckBoxColumn Header="Schleife" Binding="{Binding Loop, UpdateSourceTrigger=PropertyChanged}" Width="60" />
+                                <DataGridTextColumn Header="Lautst. (dB)" Binding="{Binding VolumeDb}" Width="80" />
+                                <DataGridTextColumn Header="Reichweite" Binding="{Binding Range}" Width="75" />
+                                <DataGridTemplateColumn Header="Loop-Prüfung" Width="200">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding LoopStatus}" ToolTip="{Binding LoopStatus}" TextTrimming="CharacterEllipsis">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding LoopWarning}" Value="True">
+                                                                <Setter Property="Foreground" Value="DarkOrange" />
+                                                                <Setter Property="FontWeight" Value="Bold" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="Datei" Binding="{Binding File}" IsReadOnly="True" Width="*" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </GroupBox>
+            </Grid>
+
+            <GridSplitter Grid.Row="2" HorizontalAlignment="Stretch" />
+
+            <GroupBox Header="Log" Grid.Row="3" Padding="2">
+                <TextBox x:Name="LogBox" IsReadOnly="True" FontFamily="Consolas" VerticalScrollBarVisibility="Auto"
+                         HorizontalScrollBarVisibility="Auto" TextWrapping="NoWrap" />
+            </GroupBox>
+        </Grid>
+    </DockPanel>
 </Window>

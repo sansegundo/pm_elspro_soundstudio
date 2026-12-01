@@ -36,7 +36,7 @@ public sealed class PackProject
     [JsonIgnore] public string? FilePath { get; set; }
     [JsonIgnore] public string BaseDirectory => FilePath != null ? Path.GetDirectoryName(Path.GetFullPath(FilePath))! : Directory.GetCurrentDirectory();
 
-    public string EffectivePrefix => string.IsNullOrWhiteSpace(Prefix) ? Naming.DerivePrefix(Pack) : Prefix!;
+    [JsonIgnore] public string EffectivePrefix => string.IsNullOrWhiteSpace(Prefix) ? Naming.DerivePrefix(Pack) : Prefix!;
 
     public string ResolvePath(string relative) => Path.GetFullPath(Path.Combine(BaseDirectory, relative));
 
@@ -69,7 +69,7 @@ public sealed class PackProject
         var newBase = Path.GetDirectoryName(full)!;
         foreach (var s in Groups.SelectMany(g => g.Sounds))
             if (!string.IsNullOrEmpty(s.File))
-                s.File = Path.GetRelativePath(newBase, Path.GetFullPath(Path.Combine(oldBase, s.File)));
+                s.File = Path.GetRelativePath(newBase, Path.GetFullPath(Path.Combine(oldBase, s.File))).Replace('\\', '/');
         FilePath = full;
         File.WriteAllText(full, JsonSerializer.Serialize(this, JsonOptions));
     }

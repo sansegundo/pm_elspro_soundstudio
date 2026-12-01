@@ -233,7 +233,7 @@ public sealed class PackBuildTests : IDisposable
     {
         var p = CreateProject();
         var loaded = PackProject.Load(Path.Combine(_dir, "pack.elsproj"));
-        Assert.Equal("wav/Wail Sweep.wav".Replace('/', Path.DirectorySeparatorChar), loaded.Groups[0].Sounds[0].File.Replace('/', Path.DirectorySeparatorChar));
+        Assert.Equal("wav/Wail Sweep.wav", loaded.Groups[0].Sounds[0].File);
         Assert.Equal(SoundKind.Horn, loaded.Groups[1].Sounds[0].Kind);
         Assert.Equal(-6, loaded.Groups[1].Sounds[0].VolumeDb);
         Assert.Equal("elspro_test", loaded.EffectivePrefix);
