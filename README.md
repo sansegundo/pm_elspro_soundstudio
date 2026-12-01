@@ -52,6 +52,9 @@ Darstellung: Oben rechts zwischen **System** (folgt der Windows-Einstellung „A
 während die App läuft), **Hell** und **Dunkel** wählen. Die Wahl wird in
 `%APPDATA%\ElsPro.SoundStudio\settings.json` gespeichert.
 
+Beim ersten Start bietet die App eine kurze Einführung an (überspringbar). Über das **?** oben rechts lässt
+sie sich jederzeit erneut starten.
+
 Fertige Builds (eigenständige `.exe`, kein .NET nötig) gibt es unter
 [Releases](https://github.com/sansegundo/pm_elspro_soundstudio/releases).
 

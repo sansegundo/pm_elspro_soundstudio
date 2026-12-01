@@ -32,6 +32,7 @@ public partial class MainWindow : Window
         ThemeManager.Changed += ApplyTitleBarTheme;
         GroupList.ItemsSource = _groups;
         LoadProject(NewProject(), null);
+        Loaded += (_, _) => ShowTourOnFirstStart();
         string[] args = Environment.GetCommandLineArgs();
         if (args.Length > 1 && File.Exists(args[1])) OpenFile(args[1]);
     }
@@ -58,6 +59,7 @@ public partial class MainWindow : Window
         _groups.Clear();
         foreach (var g in p.Groups) _groups.Add(WrapGroup(g));
         GroupList.SelectedIndex = _groups.Count > 0 ? 0 : -1;
+        UpdateGroupEditCaption();
         _loading = false;
         _dirty = false;
         UpdateTitle();
@@ -199,12 +201,43 @@ public partial class MainWindow : Window
     {
         CommitGridEdits();
         SoundGrid.ItemsSource = SelectedGroup?.Sounds;
+        UpdateGroupEditCaption();
     }
+
+    /// <summary>Without a selected group the ID/name fields are the input for the next new group.</summary>
+    private void UpdateGroupEditCaption()
+    {
+        GroupEditCaption.Text = SelectedGroup == null
+            ? "Keine Gruppe ausgewählt: ID und Name eingeben und mit + (oder Enter) als neue Gruppe anlegen."
+            : "Ausgewählte Gruppe";
+    }
+
+    private void GroupDraft_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && SelectedGroup == null)
+        {
+            AddGroup_Click(sender, e);
+            e.Handled = true;
+        }
+    }
+
+    private void RootGrid_SizeChanged(object sender, SizeChangedEventArgs e) => PositionTour();
 
     private void AddGroup_Click(object sender, RoutedEventArgs e)
     {
         var taken = _groups.Select(g => g.Id).ToHashSet();
-        var g = new SoundGroup { Id = Naming.MakeUnique("gruppe", taken), Label = "Neue Gruppe" };
+        string id = "gruppe", label = "Neue Gruppe";
+        string draftId = GroupIdBox.Text.Trim(), draftName = GroupNameBox.Text.Trim();
+        if (SelectedGroup == null && (draftId.Length > 0 || draftName.Length > 0))
+        {
+            // take over what was typed into the fields while no group was selected
+            id = Naming.Sanitize(draftId.Length > 0 ? draftId : draftName);
+            label = draftName.Length > 0 ? draftName : draftId;
+        }
+        string uniqueId = Naming.MakeUnique(id, taken);
+        if (draftId.Length > 0 && SelectedGroup == null && uniqueId != draftId)
+            Log($"Gruppen-ID '{draftId}' angepasst zu '{uniqueId}' (erlaubt: a-z, 0-9, _, eindeutig).");
+        var g = new SoundGroup { Id = uniqueId, Label = label };
         var row = WrapGroup(g);
         _groups.Add(row);
         GroupList.SelectedItem = row;

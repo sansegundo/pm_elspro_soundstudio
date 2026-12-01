@@ -1,5 +1,4 @@
 using System.IO;
-using System.Text.Json;
 using System.Windows;
 using Microsoft.Win32;
 
@@ -11,14 +10,11 @@ public enum AppTheme { System, Light, Dark }
 /// <summary>
 /// Switches between the light and dark palette (<c>Themes/Light.xaml</c>, <c>Themes/Dark.xaml</c>) at run time.
 /// In <see cref="AppTheme.System"/> mode it follows the Windows setting "app mode" and reacts to changes.
-/// The choice is stored in <c>%APPDATA%\ElsPro.SoundStudio\settings.json</c>.
+/// The choice is stored in <see cref="AppSettings"/>.
 /// </summary>
 public static class ThemeManager
 {
     private const string PersonalizeKey = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
-
-    private static readonly string SettingsPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ElsPro.SoundStudio", "settings.json");
 
     private static ResourceDictionary? _palette;
 
@@ -33,7 +29,7 @@ public static class ThemeManager
     /// <summary>Loads the saved mode, applies it and starts listening for Windows theme changes.</summary>
     public static void Initialize()
     {
-        Mode = LoadMode();
+        Mode = AppSettings.Current.Theme;
         Apply();
         SystemEvents.UserPreferenceChanged += (_, e) =>
         {
@@ -46,7 +42,8 @@ public static class ThemeManager
     {
         if (mode == Mode) return;
         Mode = mode;
-        SaveMode();
+        AppSettings.Current.Theme = mode;
+        AppSettings.Current.Save();
         Apply();
     }
 
@@ -80,38 +77,6 @@ public static class ThemeManager
         catch (Exception ex) when (ex is System.Security.SecurityException or IOException or UnauthorizedAccessException)
         {
             return false;
-        }
-    }
-
-    private sealed class Settings
-    {
-        public AppTheme Theme { get; set; } = AppTheme.System;
-    }
-
-    private static AppTheme LoadMode()
-    {
-        try
-        {
-            if (!File.Exists(SettingsPath)) return AppTheme.System;
-            var s = JsonSerializer.Deserialize<Settings>(File.ReadAllText(SettingsPath));
-            return s != null && Enum.IsDefined(s.Theme) ? s.Theme : AppTheme.System;
-        }
-        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
-        {
-            return AppTheme.System;
-        }
-    }
-
-    private static void SaveMode()
-    {
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
-            File.WriteAllText(SettingsPath, JsonSerializer.Serialize(new Settings { Theme = Mode }));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            // not being able to remember the choice is not worth an error message
         }
     }
 }
