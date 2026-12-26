@@ -15,7 +15,11 @@ public sealed class BuildException : Exception
 /// <summary>Information about one built sound (also what goes into elspro_sounds.lua).</summary>
 public sealed record BuiltSound(
     string Id, string Label, string Bank, string SoundSet, string ScriptName, string Kind, bool Loop,
-    string Container, string WaveName, int Samples, LoopAnalyzer.LoopCheck? LoopCheck);
+    string Container, string WaveName, int Samples, LoopAnalyzer.LoopCheck? LoopCheck, int SampleRate = 0)
+{
+    /// <summary>Length of one pass in ms (0 if unknown).</summary>
+    public int LengthMs => SampleRate > 0 ? (int)Math.Round(Samples * 1000.0 / SampleRate) : 0;
+}
 
 public sealed record BuildResult(string OutputDirectory, IReadOnlyList<BuiltSound> Sounds, IReadOnlyList<string> Banks,
     IReadOnlyList<string> Warnings, IReadOnlyDictionary<string, long> ContainerSizes);
@@ -168,7 +172,7 @@ public sealed class PackBuilder
                     set.Entries.Add(new SoundSetEntry(Joaat.Hash(script), dir.NameHash));
 
                     built.Add(new BuiltSound(s.Id, string.IsNullOrWhiteSpace(s.Label) ? s.Id : s.Label, bank, setName, script,
-                        s.Kind.ToString().ToLowerInvariant(), s.Loop, cname, s.Id, samples.Length, lc));
+                        s.Kind.ToString().ToLowerInvariant(), s.Loop, cname, s.Id, samples.Length, lc, project.SampleRate));
                 }
             }
 
@@ -266,6 +270,7 @@ public sealed class PackBuilder
             sb.Append($"      name = {Lua(s.ScriptName)},\n");
             sb.Append($"      kind = {Lua(s.Kind)},\n");
             sb.Append($"      loop = {(s.Loop ? "true" : "false")},\n");
+            if (s.LengthMs > 0) sb.Append($"      length = {s.LengthMs},\n");
             sb.Append("    },\n");
         }
         sb.Append("  },\n");
